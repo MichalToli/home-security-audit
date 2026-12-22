@@ -11,6 +11,27 @@ It is not a monitoring system. Nothing runs in the background, nothing is instal
 - a local panel in the browser, or the command line
 - Czech and English; a new language is one JSON file
 
+## What it does and what it does not
+
+**It does:**
+
+- go through your websites, repositories, server, computer and home network and look for known, common mistakes: missing patches, open services, weak settings, passwords forgotten in code;
+- explain every finding in plain language, give it a severity and say what to do about it;
+- remember the previous run and show what is new and what got resolved;
+- draw a map of your home network and point out devices you do not know.
+
+**It does not:**
+
+- fix or change anything; it only reads;
+- log in anywhere or try any passwords;
+- run in the background or watch anything permanently;
+- send your data to the author or anyone else, see [Nothing is sent anywhere](#nothing-is-sent-anywhere);
+- replace a professional penetration test.
+
+![Example home network map with made-up data](docs/img/example-network-map.png)
+
+*An example network map with made-up data. The panel draws the same kind of map from your settings.*
+
 ## The guide
 
 The tool comes with a [home network security guide](docs/en/README.md): eight chapters on how we went through and secured one real home network (mapping it, the router firewall, unneeded services, firmware updates, unsupported devices, linking two buildings). It works without the tool too. If you do not want to read it all, there is a [one-page checklist](docs/en/checklist.md).
@@ -30,17 +51,24 @@ The overview shows the number of open findings, their split by severity, how the
 
 Every finding has a severity (high, medium, low, unknown), a short advice, and is compared with the previous run, so you see what is new and what got resolved. A finding you decide to live with can be marked as an **accepted risk** with a note and an optional end date.
 
-## Start
+## How to use it
 
-```
-git clone https://github.com/MichalToli/home-security-audit.git
-cd home-security-audit
-python panel.py
-```
+You need nothing but Python, and no account.
 
-On Windows you can double-click `start-panel.bat`; on Linux and macOS run `./start-panel.sh`. The panel opens at `http://127.0.0.1:8777`. Keep the terminal window open while you use it.
+1. **Install Python 3.9 or newer** from [python.org](https://www.python.org/downloads/). On Windows tick "Add python.exe to PATH" during the installation. Linux and macOS usually have Python already.
+2. **Download the project:** on the repository page use the green **Code → Download ZIP** button and unpack the archive. If you use git:
 
-On the first start the **Settings** tab asks what you run. Fill in only what applies. No passwords or keys are entered anywhere, only addresses and paths. Then go to **Overview** and run the audit.
+   ```
+   git clone https://github.com/MichalToli/home-security-audit.git
+   cd home-security-audit
+   ```
+
+3. **Start the panel:** on Windows double-click `start-panel.bat`; on Linux and macOS run `./start-panel.sh`. Or from anywhere, `python panel.py`. The browser opens `http://127.0.0.1:8777`. Keep the terminal window open while you use the panel.
+4. **Fill in Settings.** On the first start it opens by itself. Enter only what applies to you; parts you leave empty are skipped. No passwords or keys are entered anywhere, only addresses and paths.
+   - To check the home network, it is enough to fill in "Home network address prefixes", for example `192.168.1.`. The scan only runs in that network.
+5. **Run the audit** with **Run the whole audit** on the Overview page. It takes minutes; the network scan alone about 20 seconds.
+6. **Go through the findings**, most severe first. Click a finding to see what it means and what to do. Mark what you decide to live with as an accepted risk.
+7. **Repeat in a month** or after every change. The panel shows what is new and what is gone.
 
 Do not open `panel.html` directly; the buttons need the program behind them.
 
@@ -54,17 +82,27 @@ python audit.py --lang en           # report language
 
 The command line needs a `config.json`: create it in the panel, or copy `config.example.json` and edit it.
 
-## Your data stays with you
+## Nothing is sent anywhere
 
-`config.json` (what you run) and the `reports/` folder (what was found) are listed in `.gitignore`. Do not commit them, and do not paste them into public issues: together they are a map of your weak spots.
+The tool has no server, account, sign-up, telemetry or usage statistics. The author does not learn that you use it, or what it found.
 
-What leaves your computer during an audit:
+- **The panel runs on your computer only** (`127.0.0.1`). It cannot be reached from another computer or from the internet.
+- **Settings and results are plain files** in the project folder: `config.json` (what you run) and `reports/` (what was found). They are not uploaded anywhere. Delete the folder and everything is gone.
+- **The panel loads nothing from the internet:** no fonts, scripts or images from other servers. It works offline.
+- **The home network scan stays in the home network.** It only contacts devices in your own network.
+- **Secret values are never printed or stored;** the audit only reports the kind of secret and the file.
+
+What does leave your computer during an audit, and only for the parts you set up yourself:
 
 - requests to **your own** sites and an SSH session to **your own** servers,
-- DNS queries for your domains and a lookup of their expiry date at `rdap.org`,
+- DNS queries for your domains and a lookup of their expiry date at the public service `rdap.org` (only the domain name is sent),
 - `npm audit`, which sends the names and versions of your dependencies to the npm registry.
 
-Secret values are never printed or stored; the audit only reports the kind of secret and the file.
+If you only check the home network, nothing is sent outside it.
+
+The code is open and has no dependencies, so you can verify this: it is three Python files and one HTML file.
+
+`config.json` and `reports/` are listed in `.gitignore`. Do not commit them, and do not paste them into public issues: together they are a map of your weak spots.
 
 ## Requirements for the optional parts
 

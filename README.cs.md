@@ -11,6 +11,27 @@ Není to dohledový systém. Nic neběží na pozadí, nic se neinstaluje na ser
 - lokální panel v prohlížeči, nebo příkazová řádka
 - česky a anglicky; další jazyk je jeden soubor JSON
 
+## Co to dělá a co ne
+
+**Dělá:**
+
+- projde vaše weby, repozitáře, server, počítač a domácí síť a hledá známé, časté chyby: chybějící záplaty, otevřené služby, slabé nastavení, zapomenutá hesla v kódu;
+- každý nález vysvětlí běžnou řečí, přiřadí mu závažnost a poradí, co s ním;
+- pamatuje si minulý běh a ukáže, co přibylo a co se vyřešilo;
+- nakreslí mapu domácí sítě a upozorní na zařízení, které neznáte.
+
+**Nedělá:**
+
+- nic neopravuje ani nemění, jen čte;
+- nikam se nepřihlašuje a nezkouší žádná hesla;
+- neběží na pozadí a nic trvale nesleduje;
+- neposílá vaše data autorovi ani nikomu jinému, viz [Nic nikam neposílá](#nic-nikam-neposílá);
+- nenahradí odborný penetrační test.
+
+![Vzorová mapa domácí sítě s vymyšlenými údaji](docs/img/example-network-map.png)
+
+*Vzorová mapa sítě s vymyšlenými údaji. Stejnou mapu panel nakreslí z vašeho nastavení.*
+
 ## Příručka
 
 K nástroji patří [příručka zabezpečení domácí sítě](docs/cs/README.md): osm kapitol o tom, jak jsme prošli a zabezpečili jednu skutečnou domácí síť (zmapování, firewall routeru, zbytečné služby, aktualizace firmwaru, zařízení mimo podporu, propojení dvou budov). Lze ji použít i bez nástroje. Kdo nechce číst vše, má [kontrolní seznam na jednu stranu](docs/cs/kontrolni-seznam.md).
@@ -30,17 +51,18 @@ Přehled ukazuje počet otevřených nálezů, jejich rozdělení podle závažn
 
 Každý nález má závažnost (vysoká, střední, nízká, nezjištěno), krátké doporučení a porovnává se s minulým během, takže vidíte, co je nové a co se vyřešilo. Nález, se kterým jste se rozhodli žít, lze označit jako **přijaté riziko** s poznámkou a volitelným datem konce platnosti.
 
-## Spuštění
+## Jak to použít
 
-Na Windows poklepejte na `start-panel.bat`. Na Linuxu a macOS spusťte `./start-panel.sh`. Nebo odkudkoli:
+Není potřeba nic instalovat kromě Pythonu a není potřeba žádný účet.
 
-```
-python panel.py
-```
-
-Panel se otevře na adrese `http://127.0.0.1:8777`. Okno s příkazovým řádkem nechte otevřené, dokud panel používáte.
-
-Při prvním spuštění se na kartě **Nastavení** zadá, co provozujete. Vyplňte jen to, co se vás týká. Hesla ani klíče se nikam nezadávají, jen adresy a cesty. Potom přejděte na **Přehled** a spusťte audit.
+1. **Nainstalujte Python 3.9 nebo novější** z [python.org](https://www.python.org/downloads/). Na Windows při instalaci zaškrtněte „Add python.exe to PATH“. Na Linuxu a macOS už Python většinou je.
+2. **Stáhněte projekt:** na stránce repozitáře zelené tlačítko **Code → Download ZIP** a archiv rozbalte. Kdo používá git, může místo toho použít `git clone`.
+3. **Spusťte panel:** na Windows poklepejte na `start-panel.bat`, na Linuxu a macOS spusťte `./start-panel.sh`. Jinak odkudkoli `python panel.py`. V prohlížeči se otevře `http://127.0.0.1:8777`. Okno s příkazovým řádkem nechte otevřené, dokud panel používáte.
+4. **Vyplňte Nastavení.** Při prvním spuštění se otevře samo. Zadejte jen to, co se vás týká; části, které necháte prázdné, se přeskočí. Hesla ani klíče se nikam nezadávají, jen adresy a cesty.
+   - Pro kontrolu domácí sítě stačí vyplnit „Začátky adres domácí sítě“, například `192.168.1.`. Sken se spustí jen v této síti.
+5. **Spusťte audit** tlačítkem **Spustit celý audit** na stránce Přehled. Trvá řádově minuty; samotný sken sítě asi 20 sekund.
+6. **Projděte nálezy** od nejzávažnějších. Kliknutí na nález ukáže, co znamená a co s ním. Co jste se rozhodli nechat být, označte jako přijaté riziko.
+7. **Zopakujte za měsíc** nebo po každé změně. Panel ukáže, co je nové a co zmizelo.
 
 Soubor `panel.html` neotvírejte přímo; tlačítka potřebují běžící program.
 
@@ -64,17 +86,27 @@ python audit.py --lang cs           # jazyk zprávy
 
 Příkazová řádka potřebuje `config.json`: vytvořte ho v panelu, nebo zkopírujte a upravte `config.example.json`.
 
-## Vaše data zůstávají u vás
+## Nic nikam neposílá
 
-`config.json` (co provozujete) a složka `reports/` (co se našlo) jsou v `.gitignore`. Necommitujte je a nevkládejte je do veřejných hlášení chyb: dohromady jsou mapou vašich slabých míst.
+Nástroj nemá žádný server, účet, registraci, telemetrii ani statistiky použití. Autor se nedozví, že ho používáte, ani co našel.
 
-Co během auditu opouští váš počítač:
+- **Panel běží jen na vašem počítači** (`127.0.0.1`). Z jiného počítače ani z internetu dostupný není.
+- **Nastavení a výsledky jsou obyčejné soubory** ve složce projektu: `config.json` (co provozujete) a `reports/` (co se našlo). Nikam se nenahrávají. Smazáním složky zmizí vše.
+- **Panel nenačítá nic z internetu:** žádná písma, skripty ani obrázky z cizích serverů. Funguje i bez připojení.
+- **Sken domácí sítě zůstává v domácí síti.** Oslovuje jen zařízení ve vaší síti.
+- **Hodnoty tajných údajů se nikdy nevypisují ani neukládají;** audit hlásí jen typ údaje a soubor.
+
+Co během auditu váš počítač opouští, a to jen u částí, které si sami nastavíte:
 
 - požadavky na **vaše vlastní** weby a spojení SSH na **vaše vlastní** servery,
-- dotazy DNS na vaše domény a dotaz na datum jejich expirace u `rdap.org`,
+- dotazy DNS na vaše domény a dotaz na datum jejich expirace u veřejné služby `rdap.org` (odchází jen název domény),
 - `npm audit`, který posílá názvy a verze vašich závislostí do registru npm.
 
-Hodnoty tajných údajů se nikdy nevypisují ani neukládají; audit hlásí jen typ údaje a soubor.
+Kdo kontroluje jen domácí síť, neposílá mimo ni nic.
+
+Protože je kód otevřený a nemá žádné závislosti, lze to ověřit: jsou to tři soubory v Pythonu a jeden soubor HTML.
+
+`config.json` a `reports/` jsou v `.gitignore`. Necommitujte je a nevkládejte je do veřejných hlášení chyb: dohromady jsou mapou vašich slabých míst.
 
 ## Požadavky volitelných částí
 
