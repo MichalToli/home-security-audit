@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home network map (example)</title>
+<style>
+  :root { --ink: #14201e; --ink2: #4d5a58; --line: #cfd6d4; --font: Bahnschrift, "DIN Alternate", "Avenir Next", "DejaVu Sans", sans-serif; }
+  @page { size: A4 landscape; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f0; color: var(--ink); font: 14px/1.45 var(--font); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { background: #fff; max-width: 1280px; margin: 20px auto; padding: 22px 26px 26px; border: 1px solid var(--line); border-radius: 10px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+  h1 { font-size: 26px; font-weight: 600; font-stretch: 87%; margin: 0; line-height: 1.1; }
+  h2 { font-size: 17px; font-weight: 600; font-stretch: 90%; margin: 20px 0 6px; }
+  .head p { margin: 0; color: var(--ink2); font-size: 13px; text-align: right; }
+  .bar { max-width: 1280px; margin: 16px auto 0; padding: 0 4px; display: flex; gap: 12px; align-items: center; color: var(--ink2); font-size: 13px; }
+  button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #0f766e; background: #0f766e; color: #fff; cursor: pointer; }
+  .scroll { overflow-x: auto; }
+  svg { display: block; width: 100%; height: auto; min-width: 1000px; margin-top: 8px; font-family: var(--font); }
+  .title { font-size: 15px; font-weight: 600; fill: var(--ink); }
+  .det { font-size: 12.5px; fill: var(--ink2); }
+  .lbl { font-size: 12px; fill: var(--ink); }
+  .house { font-size: 17px; font-weight: 600; fill: #3b4745; }
+  .leg { font-size: 13px; fill: #33403e; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11.5px; font-stretch: 85%; letter-spacing: .07em; text-transform: uppercase; color: var(--ink2); border-bottom: 1.5px solid var(--ink); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .note { color: var(--ink2); font-size: 12.5px; margin: 10px 0 0; }
+  ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+  @media print {
+    body { background: #fff; font-size: 12px; }
+    .bar { display: none; }
+    .sheet { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; }
+    .sheet + .sheet { break-before: page; }
+    .scroll { overflow: visible; }
+    svg { min-width: 0; width: auto; max-width: 100%; height: 172mm; margin: 2mm auto 0; }
+    table { font-size: 11.5px; } th, td { padding: 3.5px 8px 3.5px 0; }
+    tr, h2 { break-inside: avoid; } h2 { break-after: avoid; margin: 14px 0 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar"><button onclick="window.print()">Print</button><span>Example with made-up data. Two A4 landscape pages: the map and the device list. Keep background graphics on in the print dialog.</span></div>
+
+<section class="sheet">
+  <div class="head">
+    <h1>Home network map (example)</h1>
+    <p>Made-up data · one network 192.168.1.x · addresses handed out by the main router</p>
+  </div>
+  <div class="scroll">
+  <svg id="map" viewBox="0 0 1500 1010" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Example home network map: internet, main router, NAS, televisions, two access points, a Wi-Fi router, a wireless link to a range extender and devices in the second building"></svg>
+  </div>
+</section>
+
+<section class="sheet">
+  <div class="head">
+    <h1>Devices and Wi-Fi networks</h1>
+    <p>Made-up data · appendix to the network map</p>
+  </div>
+  <h2>Network devices</h2>
+  <table>
+    <tr><th>Device</th><th>Address</th><th>Role</th><th>Connection</th><th>Firmware</th><th>Management</th></tr>
+    <tr><td>Main router</td><td class="num">192.168.1.1</td><td>router, DHCP (.2–.254, lease 1 day), firewall</td><td>cable from the provider's unit</td><td>checked 2026-12</td><td>desktop app only, web off</td></tr>
+    <tr><td>Wi-Fi router, house</td><td class="num">192.168.1.10</td><td>Wi-Fi in the first building (Access Point)</td><td>cable to the main router</td><td>checked 2026-12</td><td>web</td></tr>
+    <tr><td>Access point, garage</td><td class="num">192.168.1.11</td><td>Wi-Fi in the garage</td><td>data cable; PoE injector at the access point</td><td>checked 2026-12</td><td>SSH</td></tr>
+    <tr><td>Access point, yard</td><td class="num">192.168.1.12</td><td>outdoor Wi-Fi and link to the second building</td><td>data cable; PoE injector at the access point</td><td>checked 2026-12</td><td>SSH</td></tr>
+    <tr><td>Range extender</td><td class="num">192.168.1.13</td><td>Wi-Fi and cable in the second building</td><td>wireless, to the “Yard” network</td><td>unknown</td><td>web</td></tr>
+    <tr><td>NAS</td><td class="num">192.168.1.20</td><td>films for the television; usually off</td><td>cable to the main router</td><td>last one released, out of support</td><td>web</td></tr>
+    <tr><td>Spare router</td><td class="num">–</td><td>spare, not connected</td><td>–</td><td>–</td><td>web</td></tr>
+  </table>
+  <div class="cols">
+    <div>
+      <h2>Wi-Fi networks</h2>
+      <table>
+        <tr><th>Network name</th><th>Sent by</th><th>Band and channel</th><th>Security</th></tr>
+        <tr><td>Home</td><td>Wi-Fi router</td><td>2.4 GHz, channel 6 fixed</td><td>WPA2</td></tr>
+        <tr><td>Home_5G</td><td>Wi-Fi router</td><td>5 GHz, channel 36</td><td>WPA2</td></tr>
+        <tr><td>Garage</td><td>Access point, garage</td><td>2.4 GHz, channel 11 fixed</td><td>WPA2</td></tr>
+        <tr><td>Yard</td><td>Access point, yard</td><td>2.4 GHz, channel 1 fixed</td><td>WPA2</td></tr>
+        <tr><td>House2</td><td>Range extender</td><td>2.4 GHz, channel 1</td><td>WPA2</td></tr>
+        <tr><td>House2_5G</td><td>Range extender</td><td>5 GHz, channel 36</td><td>WPA2</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2>End devices</h2>
+      <table>
+        <tr><th>Device</th><th>Address</th><th>Where and how</th></tr>
+        <tr><td>Television, new</td><td class="num">192.168.1.30</td><td>first building, cable</td></tr>
+        <tr><td>Television, old</td><td class="num">192.168.1.31</td><td>first building, cable; out of support</td></tr>
+        <tr><td>2 appliances</td><td class="num">.40 and .41</td><td>first building, Wi-Fi “Home”</td></tr>
+        <tr><td>Printer</td><td class="num">from DHCP</td><td>first building, Wi-Fi “Home”</td></tr>
+        <tr><td>2 computers, 2 televisions</td><td class="num">from DHCP</td><td>second building, behind the extender</td></tr>
+        <tr><td>Printer</td><td class="num">from DHCP</td><td>second building</td></tr>
+        <tr><td>Phones and tablets</td><td class="num">from DHCP</td><td>Wi-Fi</td></tr>
+        <tr><td>Laptops</td><td class="num">from DHCP</td><td>Wi-Fi</td></tr>
+      </table>
+    </div>
+  </div>
+  <h2>Good to know</h2>
+  <ul>
+    <li>The connection has no public IP address and no IPv6; the provider's unit sits in front of the main router.</li>
+    <li>Fixed addresses from DHCP: main router, access points, range extender, NAS and televisions; other addresses can change.</li>
+    <li>Devices behind the range extender appear in the network under a rewritten hardware address.</li>
+    <li>Link to the second building: about 15 m through one window, 30–36 Mb/s. Indoor Wi-Fi 17–33 Mb/s, cable up to 70 Mb/s.</li>
+    <li>The NAS is out of vendor support: never make it reachable from the internet.</li>
+    <li>There are no passwords on this sheet, on purpose.</li>
+  </ul>
+</section>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('map');
+const CABLE = '#3d4852', WIFI = '#1f6fd6', UNK = '#9a9fa6';
+
+const sym = {
+  cloud: () => `<path d="M-70 22 a26 26 0 0 1 4 -51 a36 36 0 0 1 68 -10 a28 28 0 0 1 44 22 a22 22 0 0 1 -6 39 z" fill="#ffffff" stroke="#7d858f" stroke-width="2"/>
+    <text x="-6" y="8" text-anchor="middle" style="font-size:16px;font-weight:600;fill:#3b4047">Internet</text>`,
+  mikrotik: () => {
+    let p = '';
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++)
+      p += `<rect x="${-62 + i * 16}" y="${-17 + r * 20}" width="12" height="11" rx="1.5" fill="#23272e"/><rect x="${-59 + i * 16}" y="${-17 + r * 20 + (r ? 8 : 0)}" width="6" height="3" fill="#c9a23a"/>`;
+    return `<rect x="-166" y="-30" width="16" height="60" rx="2" fill="#c8cbd0" stroke="#8a8f98"/><rect x="150" y="-30" width="16" height="60" rx="2" fill="#c8cbd0" stroke="#8a8f98"/>
+    <circle cx="-158" cy="-18" r="3" fill="#f4f2ed" stroke="#8a8f98"/><circle cx="-158" cy="18" r="3" fill="#f4f2ed" stroke="#8a8f98"/><circle cx="158" cy="-18" r="3" fill="#f4f2ed" stroke="#8a8f98"/><circle cx="158" cy="18" r="3" fill="#f4f2ed" stroke="#8a8f98"/>
+    <rect x="-150" y="-32" width="300" height="64" rx="4" fill="#eceef0" stroke="#8a8f98" stroke-width="1.5"/>
+    <rect x="-140" y="-20" width="50" height="40" rx="2" fill="#1b2a3a" stroke="#5a6470"/>
+    <rect x="-134" y="-14" width="38" height="5" fill="#57c2ff"/><rect x="-134" y="-5" width="26" height="4" fill="#8fd18f"/><rect x="-134" y="3" width="32" height="4" fill="#57c2ff"/>
+    <text x="-76" y="-22" style="font-size:8px;fill:#6a7079" >ROUTER</text>
+    ${p}
+    <rect x="132" y="-17" width="13" height="14" rx="1.5" fill="#7b8089" stroke="#555"/><circle cx="138" cy="12" r="3" fill="#3fbf5a"/>`;
+  },
+  archer: (n) => {
+    const xs = n === 3 ? [-72, 0, 72] : [-78, -26, 26, 78];
+    const ant = xs.map(x => `<rect x="${x - 4.5}" y="-58" width="9" height="66" rx="4" fill="#2a2d33" stroke="#111"/><rect x="${x - 6}" y="2" width="12" height="9" rx="2" fill="#16181b"/>`).join('');
+    let leds = ''; for (let i = 0; i < 7; i++) leds += `<circle cx="${-36 + i * 12}" cy="27" r="2.2" fill="${i === 3 ? '#3a3d42' : '#4fd66a'}"/>`;
+    return `${ant}<path d="M-96 10 h192 l-10 30 a6 6 0 0 1 -6 4 h-160 a6 6 0 0 1 -6 -4 z" fill="#1a1c20" stroke="#0c0d0f" stroke-width="1.5"/>
+    <path d="M-92 13 h184 l-3 8 h-178 z" fill="#3a3e45" opacity=".7"/>${leds}
+    <text x="-84" y="38" style="font-size:7px;fill:#8d949d">wi-fi</text>`;
+  },
+  unifi: () => `<ellipse cx="0" cy="44" rx="40" ry="5" fill="#000" opacity=".08"/>
+    <circle r="44" fill="#fbfbfb" stroke="#c3c7cc" stroke-width="1.5"/><circle r="38" fill="none" stroke="#e6e8eb" stroke-width="1"/>
+    <circle r="24" fill="none" stroke="#2f8fff" stroke-width="3.5"/>
+    <path d="M-7 -8 v9 a7 7 0 0 0 14 0 v-9" fill="none" stroke="#b5bac0" stroke-width="3" stroke-linecap="round"/>`,
+  nas: () => `<rect x="-34" y="-50" width="68" height="100" rx="7" fill="#15171a" stroke="#000"/>
+    <rect x="-26" y="-42" width="52" height="62" rx="3" fill="#24272c" stroke="#33373d"/>
+    <rect x="-20" y="-36" width="40" height="3" fill="#33373d"/><rect x="-20" y="-28" width="40" height="3" fill="#33373d"/><rect x="-20" y="-20" width="40" height="3" fill="#33373d"/>
+    <circle cx="-18" cy="34" r="5" fill="#101214" stroke="#4aa3ff" stroke-width="1.5"/><circle cx="2" cy="34" r="2.2" fill="#4aa3ff"/><circle cx="12" cy="34" r="2.2" fill="#4aa3ff"/><circle cx="22" cy="34" r="2.2" fill="#3a3d42"/>
+    <text x="-22" y="12" style="font-size:7px;fill:#8d949d">NAS</text>`,
+  tv: () => `<rect x="-62" y="-42" width="124" height="74" rx="3" fill="#101113" stroke="#000"/><rect x="-57" y="-37" width="114" height="64" fill="#2a4a68"/>
+    <path d="M-57 27 L-10 -37 h30 L-27 27 z" fill="#3a6288" opacity=".6"/>
+    <rect x="-5" y="32" width="10" height="9" fill="#26282c"/><rect x="-32" y="41" width="64" height="4" rx="2" fill="#26282c"/>`,
+  pc: () => `<rect x="-30" y="-28" width="40" height="28" rx="2" fill="#15171a"/><rect x="-27" y="-25" width="34" height="22" fill="#2a4a68"/><rect x="-13" y="0" width="6" height="7" fill="#33373d"/><rect x="-20" y="7" width="20" height="3" rx="1.5" fill="#33373d"/>
+    <rect x="14" y="-30" width="17" height="42" rx="2" fill="#2b2e33" stroke="#111"/><circle cx="22.5" cy="-22" r="2" fill="#4fd66a"/><rect x="18" y="-14" width="9" height="2" fill="#555"/>`,
+  printer: () => `<rect x="-17" y="-28" width="34" height="20" fill="#fff" stroke="#9aa0a7"/><rect x="-28" y="-10" width="56" height="26" rx="3" fill="#e3e5e8" stroke="#8a8f98"/>
+    <rect x="-20" y="8" width="40" height="12" fill="#fff" stroke="#9aa0a7"/><circle cx="20" cy="-3" r="2" fill="#4fd66a"/><rect x="-22" y="-5" width="16" height="3" fill="#9aa0a7"/>`,
+  phones: () => `<rect x="-22" y="-26" width="22" height="46" rx="4" fill="#1a1c20"/><rect x="-19.500" y="-22" width="17" height="36" fill="#2a4a68"/>
+    <rect x="4" y="-20" width="22" height="46" rx="4" fill="#1a1c20"/><rect x="6.500" y="-16" width="17" height="36" fill="#3a6288"/>`,
+  mobile: () => `<path d="M-40 -24 h46 v32 h-46 z" fill="#15171a"/><rect x="-37" y="-21" width="40" height="26" fill="#2a4a68"/><path d="M-48 8 h62 l-4 6 h-54 z" fill="#b9bdc3" stroke="#8a8f98"/>
+    <rect x="24" y="-22" width="22" height="44" rx="4" fill="#1a1c20"/><rect x="26.500" y="-18" width="17" height="34" fill="#3a6288"/>`,
+  lg: () => `<rect x="-52" y="-30" width="48" height="60" rx="3" fill="#fbfbfb" stroke="#9aa0a7" stroke-width="1.5"/><line x1="-52" y1="-18" x2="-4" y2="-18" stroke="#9aa0a7"/><circle cx="-28" cy="8" r="15" fill="#dfe6ee" stroke="#6f767f" stroke-width="2"/><circle cx="-12" cy="-24" r="2.5" fill="#6f767f"/>
+    <rect x="12" y="-36" width="36" height="72" rx="3" fill="#d9dce0" stroke="#8a8f98" stroke-width="1.5"/><line x1="12" y1="-8" x2="48" y2="-8" stroke="#8a8f98"/><rect x="16" y="-28" width="3" height="14" fill="#8a8f98"/><rect x="16" y="-2" width="3" height="20" fill="#8a8f98"/>`,
+  mercusys: () => `<rect x="-42" y="-40" width="6" height="44" rx="3" fill="#e9e9e9" stroke="#aaa"/><rect x="-3" y="-40" width="6" height="44" rx="3" fill="#e9e9e9" stroke="#aaa"/><rect x="36" y="-40" width="6" height="44" rx="3" fill="#e9e9e9" stroke="#aaa"/>
+    <path d="M-56 4 h112 l-6 20 h-100 z" fill="#f7f7f7" stroke="#aaa" stroke-width="1.5"/><circle cx="0" cy="14" r="2" fill="#c33"/>`
+};
+
+const D = {
+  net:  { x: 480,  y: 70,  h: 42, s: sym.cloud(),     title: '', lines: [] },
+  mt:   { x: 480,  y: 290, h: 36, s: sym.mikrotik(),  title: 'Main router', lines: ['192.168.1.1 · router, DHCP and firewall', 'management from the home network only'] },
+  nas:  { x: 95,   y: 545, h: 52, s: sym.nas(),       title: 'NAS', lines: ['192.168.1.20', 'films for the television', 'out of support, usually off'] },
+  tv:   { x: 240,  y: 545, h: 46, s: sym.tv(),        title: 'Television, new', lines: ['192.168.1.30'] },
+  sam:  { x: 410,  y: 545, h: 46, s: sym.tv(),        title: 'Television, old', lines: ['192.168.1.31', 'out of support'] },
+  uni:  { x: 580,  y: 545, h: 46, s: sym.unifi(),     title: 'Access point, garage', lines: ['192.168.1.11'] },
+  c20:  { x: 775,  y: 545, h: 60, s: sym.archer(3),   title: 'Wi-Fi router, house', lines: ['192.168.1.10 · Access Point', 'firmware checked 2026-12'] },
+  dvur: { x: 950,  y: 545, h: 46, s: sym.unifi(),     title: 'Access point, yard', lines: ['192.168.1.12 · outdoors'] },
+  gar:  { x: 580,  y: 850, h: 28, s: sym.mobile(),    title: 'Devices in the garage', lines: ['phones, laptops'] },
+  lg:   { x: 705,  y: 850, h: 38, s: sym.lg(),        title: '2 appliances', lines: ['192.168.1.40 and .41'] },
+  prn1: { x: 835,  y: 850, h: 30, s: sym.printer(),   title: 'Printer', lines: [] },
+  ph1:  { x: 960,  y: 850, h: 30, s: sym.phones(),    title: 'Phones, tablets', lines: [] },
+  c50:  { x: 1304, y: 545, h: 60, s: sym.archer(4),   title: 'Range extender', lines: ['192.168.1.13', 'connected to the “Yard” network'] },
+  pc:   { x: 1182, y: 850, h: 32, s: sym.pc(),        title: '2 PCs', lines: [] },
+  tv2:  { x: 1264, y: 850, h: 32, s: `<g transform="scale(.6)">${sym.tv()}</g>`, title: '2 TVs', lines: [] },
+  prn:  { x: 1346, y: 850, h: 30, s: sym.printer(),   title: 'Printer', lines: [] },
+  ph:   { x: 1428, y: 850, h: 30, s: sym.phones(),    title: 'Phones', lines: [] }
+};
+
+function el(html) { const g = document.createElementNS(NS, 'g'); g.innerHTML = html; svg.appendChild(g); return g; }
+function capBottom(d) { return d.y + d.h + (d.title ? 24 : 0) + d.lines.length * 17 + 10; }
+function topY(d) { return d.y - d.h - 6; }
+
+el(`<rect x="16" y="205" width="1016" height="790" rx="18" fill="#f7f9f8" stroke="#cfd6d4" stroke-width="1.5"/>
+    <text class="house" x="40" y="238">First building</text>
+    <rect x="1130" y="205" width="354" height="790" rx="18" fill="#f7f9f8" stroke="#cfd6d4" stroke-width="1.5"/>
+    <text class="house" x="1154" y="238">Second building</text>`);
+
+function path(d, type) {
+  const c = type === 'wifi' ? WIFI : type === 'unk' ? UNK : CABLE;
+  const dash = type === 'wifi' ? '9 6' : type === 'unk' ? '3 6' : '';
+  el(`<path d="${d}" fill="none" stroke="${c}" stroke-width="${type === 'cable' ? 3 : 2.5}" stroke-linejoin="round" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}/>`);
+}
+function label(x, y, lines, type) {
+  const c = type === 'wifi' ? WIFI : type === 'unk' ? UNK : CABLE;
+  const g = el('');
+  const t = document.createElementNS(NS, 'text'); t.setAttribute('class', 'lbl'); t.setAttribute('text-anchor', 'middle');
+  const y0 = y - (lines.length - 1) * 8;
+  lines.forEach((l, i) => { const s = document.createElementNS(NS, 'tspan'); s.setAttribute('x', x); s.setAttribute('y', y0 + i * 16 + 4); s.textContent = l; if (i === 0) s.setAttribute('font-weight', '600'); t.appendChild(s); });
+  g.appendChild(t);
+  const b = t.getBBox();
+  const r = document.createElementNS(NS, 'rect');
+  r.setAttribute('x', b.x - 9); r.setAttribute('y', b.y - 5); r.setAttribute('width', b.width + 18); r.setAttribute('height', b.height + 10);
+  r.setAttribute('rx', 8); r.setAttribute('fill', '#ffffff'); r.setAttribute('stroke', c); r.setAttribute('stroke-width', 1.2);
+  g.insertBefore(r, t);
+}
+function down(a, b, busY, type) {
+  const y1 = capBottom(a), y2 = topY(b);
+  path(a.x === b.x ? `M${a.x} ${y1} V${y2}` : `M${a.x} ${y1} V${busY} H${b.x} V${y2}`, type);
+}
+
+down(D.net, D.mt, 0, 'cable');
+const bus1 = capBottom(D.mt) + 18;
+[D.nas, D.tv, D.sam, D.uni, D.c20, D.dvur].forEach(d => down(D.mt, d, bus1, 'cable'));
+down(D.uni, D.gar, 0, 'wifi');
+const bus3 = capBottom(D.c20) + 20;
+[D.lg, D.prn1, D.ph1].forEach(d => down(D.c20, d, bus3, 'wifi'));
+path(`M${D.dvur.x + 50} ${D.dvur.y} H${D.c50.x - 104}`, 'wifi');
+const bus2 = capBottom(D.c50) + 22;
+[D.pc, D.tv2, D.prn, D.ph].forEach(c => down(D.c50, c, bus2, 'wifi'));
+
+for (const d of Object.values(D)) {
+  let h = `<g transform="translate(${d.x} ${d.y})">${d.s}</g>`;
+  if (d.title) h += `<text class="title" x="${d.x}" y="${d.y + d.h + 22}" text-anchor="middle">${d.title}</text>`;
+  d.lines.forEach((l, i) => h += `<text class="det" x="${d.x}" y="${d.y + d.h + 40 + i * 17}" text-anchor="middle">${l}</text>`);
+  el(h);
+}
+
+label(480, 175, ['Provider connection', 'no public IP · no IPv6'], 'cable');
+const ly = bus1 + 32;
+label(D.nas.x, ly, ['Cable'], 'cable');
+label(D.tv.x, ly, ['Cable'], 'cable');
+label(D.sam.x, ly, ['Cable'], 'cable');
+label(D.uni.x, ly, ['Data cable', 'PoE injector at the AP'], 'cable');
+label(D.c20.x, ly, ['Cable', 'up to 70 Mb/s'], 'cable');
+label(D.dvur.x, ly, ['Data cable', 'PoE injector at the AP'], 'cable');
+label(D.uni.x, 762, ['“Garage”', '2.4 GHz · channel 11'], 'wifi');
+label(D.c20.x + 12, 762, ['“Home” and “Home_5G”', '2.4 GHz channel 6 · 5 GHz channel 36', '17–33 Mb/s'], 'wifi');
+label(1082, D.dvur.y, ['Wireless link', '“Yard”', '2.4 GHz · channel 1', 'about 15 m', '30–36 Mb/s'], 'wifi');
+label(D.c50.x, bus2 - 2, ['“House2” and “House2_5G” · cable', '2.4 GHz channel 1 · 5 GHz channel 36'], 'wifi');
+
+el(`<g transform="translate(40 770)">
+  <text class="title" x="0" y="0">Legend</text>
+  <path d="M0 24 H56" stroke="${CABLE}" stroke-width="3" stroke-linecap="round"/><text class="leg" x="68" y="29">cable</text>
+  <path d="M0 50 H56" stroke="${WIFI}" stroke-width="2.500" stroke-dasharray="9 6" stroke-linecap="round"/><text class="leg" x="68" y="55">wireless connection</text>
+  <text class="title" x="0" y="100">Not connected</text>
+  <g transform="translate(60 148)">${sym.mercusys()}</g>
+  <text class="leg" x="132" y="142">Spare router</text>
+  <text class="det" x="132" y="160">kept as a replacement</text>
+</g>`);
+</script>
+</body>
+</html>

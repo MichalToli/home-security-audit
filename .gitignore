@@ -1,0 +1,19 @@
+# Your own data: what you run and what the audit found. Never commit these.
+/config.json
+/config.backup.json
+/reports/
+
+# Python
+__pycache__/
+*.pyc
+
+# Editor and tool folders
+/.claude/
+.vscode/
+.idea/
+
+# Personal notes kept next to the project, not part of it
+/soupis.md
+/kontrola-*.md
+/mapa-domaci-site.html
+/mapa-domaci-site.pdf

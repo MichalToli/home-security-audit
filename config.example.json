@@ -1,0 +1,149 @@
+{
+  "language": "en",
+  "root": "~/projects",
+  "sites": [
+    {
+      "name": "My app",
+      "url": "https://app.example.com/",
+      "csp": true
+    },
+    {
+      "name": "Blog",
+      "url": "https://blog.example.com/",
+      "csp": false
+    }
+  ],
+  "domains": [
+    {
+      "domain": "example.com",
+      "mail": true
+    }
+  ],
+  "sensitive_paths": [
+    "/.env",
+    "/.git/HEAD",
+    "/backup.sql",
+    "/dump.sql",
+    "/package.json"
+  ],
+  "repos": [
+    {
+      "name": "My app",
+      "path": "my-app",
+      "git": true,
+      "npm": [
+        "backend",
+        "web"
+      ],
+      "production": [
+        "backend",
+        "web"
+      ]
+    },
+    {
+      "name": "Blog",
+      "path": "blog",
+      "git": true,
+      "npm": [
+        "."
+      ],
+      "production": []
+    }
+  ],
+  "secret_exceptions": [
+    "JWT|backend/test/fixtures/token.test.ts"
+  ],
+  "servers": [
+    {
+      "name": "web-1",
+      "target": "admin@203.0.113.10",
+      "key": "~/.ssh/id_ed25519",
+      "services": [
+        "nginx",
+        "my-app",
+        "postgresql"
+      ],
+      "expected_ports": [
+        "22",
+        "80",
+        "443"
+      ],
+      "certbot": true,
+      "backups": true
+    }
+  ],
+  "os_support_until": {
+    "ubuntu 24.04": "2029-04-30"
+  },
+  "local": {
+    "ssh_keys": [],
+    "must_not_exist": [
+      {
+        "path": "backups/*.sql.gz",
+        "reason": "unencrypted database dump",
+        "severity": "high"
+      }
+    ],
+    "disabled_tasks": []
+  },
+  "devices_max_age_days": 180,
+  "devices": [
+    {
+      "name": "Router",
+      "model": "Example AX3000",
+      "firmware": "1.2.3",
+      "support": "yes",
+      "verified": "2026-01-15",
+      "note": "",
+      "risks": []
+    },
+    {
+      "name": "Old NAS",
+      "model": "Example NAS 2012",
+      "firmware": "4.70",
+      "support": "no",
+      "verified": "",
+      "note": "must not be reachable from the internet",
+      "risks": []
+    }
+  ],
+  "home_networks": [
+    "192.168.1."
+  ],
+  "known_devices": [
+    {
+      "mac": "aa-bb-cc-dd-ee-ff",
+      "name": "Router",
+      "type": "router",
+      "parent": "",
+      "link": "cable",
+      "link_note": "fibre from the provider",
+      "place": "House",
+      "note": ""
+    },
+    {
+      "mac": "aa-bb-cc-11-22-33",
+      "name": "Old NAS",
+      "type": "nas",
+      "parent": "Router",
+      "link": "cable",
+      "link_note": "",
+      "place": "House",
+      "note": ""
+    },
+    {
+      "mac": "aa-bb-cc-44-55-66",
+      "name": "Living room TV",
+      "type": "tv",
+      "parent": "Router",
+      "link": "wifi",
+      "link_note": "5 GHz",
+      "place": "House",
+      "note": ""
+    }
+  ],
+  "accepted": [],
+  "wifi_networks": [
+    "ExampleHome"
+  ]
+}

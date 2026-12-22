@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security audit</title>
+<style>
+/* Layout idea: a dark rail for navigation, a calm working surface beside it. Colour belongs to the data:
+   severity (red, amber, blue, grey) and the four areas; everything else is teal-biased neutrals. */
+:root {
+  color-scheme: light;
+  --page: #eef1f0; --surface: #ffffff; --ink: #14201e; --ink2: #566462; --ink3: #8a9694; --line: #d9e0de; --hair: #e8eceb; --chip: #eef2f1;
+  --rail: #0e2422; --rail-ink: #e6efed; --rail-ink2: #8fa5a1; --rail-hover: #16332f; --rail-on: #1d423d; --rail-line: transparent;
+  --accent: #0f766e; --accent-ink: #ffffff; --accent-wash: #dcefec;
+  --high: #dc3c3d; --medium: #f2a600; --low: #257de0; --unknown: #8a8f98; --ok: #0a9a1f;
+  --high-w: #fbe9e9; --medium-w: #fdf2d6; --low-w: #e3eefb; --unknown-w: #eceef0; --ok-w: #e1f3e4;
+  --shadow: 0 1px 2px rgba(20, 32, 30, .06), 0 1px 1px rgba(20, 32, 30, .03);
+  /* DIN-style technical face that ships with Windows; close relatives elsewhere. No web fonts: the panel works offline. */
+  --display: Bahnschrift, "DIN Alternate", "DIN 2014", "Barlow", "Roboto Condensed", "Avenir Next", "DejaVu Sans", sans-serif;
+  --body: Bahnschrift, "DIN Alternate", "DIN 2014", "Barlow", "Avenir Next", "DejaVu Sans", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace;
+}
+.hue-web { --h: #0f766e; --hw: #dff0ed; } .hue-code { --h: #6a4ce2; --hw: #ebe7fb; } .hue-server { --h: #c2377a; --hw: #fbe5ee; }
+.hue-devices { --h: #4f7f1f; --hw: #e7f1da; } .hue-local { --h: #566462; --hw: #e6ebea; } .hue-network { --h: #8a5a2b; --hw: #f3e8da; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0c1110; --surface: #151c1b; --ink: #e8eeed; --ink2: #9aa8a5; --ink3: #6f7d7a; --line: #2a3432; --hair: #1f2826; --chip: #1d2624;
+    --rail: #090d0c; --rail-ink: #e8eeed; --rail-ink2: #87948f; --rail-hover: #151c1b; --rail-on: #1b2826; --rail-line: #1f2826;
+    --accent: #34b5a6; --accent-ink: #06201d; --accent-wash: #17302d;
+    --high: #dc3c3d; --medium: #d28e05; --low: #338ced; --unknown: #7d838c; --ok: #0aac23;
+    --high-w: #3a1e1f; --medium-w: #37290c; --low-w: #142a44; --unknown-w: #262b2f; --ok-w: #12301a;
+    --shadow: none;
+  }
+  .hue-web { --h: #34b5a6; --hw: #17302d; } .hue-code { --h: #9887ef; --hw: #27223f; } .hue-server { --h: #e24d8b; --hw: #3a1b29; }
+  .hue-devices { --h: #7fb548; --hw: #222e17; } .hue-local { --h: #9aa8a5; --hw: #232c2a; } .hue-network { --h: #cf9d68; --hw: #2f2519; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14.5px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+h1 { font-size: 26px; font-weight: 600; letter-spacing: 0; font-stretch: 87%; line-height: 1.15; }
+h2 { font-size: 17px; font-weight: 600; font-stretch: 90%; }
+p { margin: 8px 0; }
+.muted { color: var(--ink2); }
+.small { font-size: 12.5px; }
+.mono { font-family: var(--mono); font-size: 12px; letter-spacing: -.01em; }
+.label { font-size: 12px; font-weight: 600; font-stretch: 85%; letter-spacing: .09em; text-transform: uppercase; color: var(--ink2); }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ico.s { width: 15px; height: 15px; } .ico.l { width: 22px; height: 22px; }
+.art { width: 40px; height: 40px; flex: none; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.art.m { width: 30px; height: 30px; } .art.sm { width: 26px; height: 26px; }
+.art .f { fill: var(--hw); } .art .a { fill: var(--h); stroke: none; } .art .as { stroke: var(--h); } .art .p { fill: var(--surface); }
+.fx { display: flex; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* shell */
+.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100%; }
+.rail { background: var(--rail); color: var(--rail-ink); border-right: 1px solid var(--rail-line); padding: 20px 12px 16px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand { display: flex; gap: 11px; align-items: center; padding: 2px 8px 18px; }
+.mark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+.brand b { font-family: var(--display); font-size: 17px; font-stretch: 87%; font-weight: 600; line-height: 1.2; display: block; }
+.brand span { font-size: 11.5px; color: var(--rail-ink2); display: block; }
+.railhead { font-size: 11.5px; font-weight: 600; font-stretch: 85%; letter-spacing: .1em; text-transform: uppercase; color: var(--rail-ink2); padding: 14px 10px 6px; }
+.nav { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--rail-ink2); font-size: 13.5px; position: relative; }
+.nav:hover { background: var(--rail-hover); color: var(--rail-ink); }
+.nav.on { background: var(--rail-on); color: var(--rail-ink); font-weight: 600; }
+.nav.on::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
+.nav:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav .n { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rail-ink); }
+.nav .n i { width: 8px; height: 8px; border-radius: 50%; }
+.railfoot { margin-top: auto; padding: 14px 8px 0; display: grid; gap: 10px; }
+.railfoot select { width: 100%; margin: 0; background: var(--rail-hover); color: var(--rail-ink); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; }
+.railfoot p { margin: 0; display: flex; gap: 8px; font-size: 11.5px; line-height: 1.45; color: var(--rail-ink2); }
+.content { padding: 26px 32px 56px; max-width: 1120px; width: 100%; }
+.pagehead { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.pagehead .ttl { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.pagehead .acts { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.stack { display: grid; gap: 16px; }
+
+/* controls */
+button, select, input, textarea { font: inherit; color: inherit; }
+button { display: inline-flex; gap: 7px; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+button:hover:not(:disabled) { border-color: var(--ink3); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; padding: 9px 16px; box-shadow: var(--shadow); }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+button.quiet { border-color: transparent; background: none; color: var(--ink2); padding: 6px 8px; }
+button.quiet:hover:not(:disabled) { background: var(--chip); color: var(--ink); border-color: transparent; }
+button.quiet.danger:hover:not(:disabled) { color: var(--high); }
+button.sm { padding: 5px 10px; font-size: 13px; }
+.checkline { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; color: var(--ink2); cursor: pointer; margin: 0; }
+
+/* surfaces */
+.card { background: var(--surface); border-radius: 14px; padding: 20px 22px; box-shadow: var(--shadow); border: 1px solid var(--hair); min-width: 0; }
+.cardhead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.tile { width: 46px; height: 46px; border-radius: 12px; background: var(--hw, var(--chip)); color: var(--ink2); display: grid; place-items: center; flex: none; }
+
+/* summary */
+.summary { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; }
+.hero { font-family: var(--display); font-size: 76px; font-weight: 600; font-stretch: 80%; line-height: .95; letter-spacing: -.01em; font-variant-numeric: tabular-nums; margin: 8px 0 10px; }
+.delta { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 12.5px; color: var(--ink2); }
+.delta b { color: var(--ink); font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.seg { display: flex; gap: 2px; height: 28px; margin: 18px 0 12px; }
+.seg span { border-radius: 4px; min-width: 6px; display: flex; align-items: center; padding-left: 8px; font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; }
+.seg.thin { height: 8px; margin: 0; width: 96px; flex: none; }
+.seg.thin span { min-width: 4px; padding: 0; }
+.seg .empty { background: var(--hair); flex: 1; }
+.bg-high { background: var(--high); } .bg-medium { background: var(--medium); } .bg-low { background: var(--low); } .bg-unknown { background: var(--unknown); } .bg-ok { background: var(--ok); }
+.seg .bg-medium { color: #0b0b0b; }
+.fg-high { color: var(--high); } .fg-medium { color: var(--medium); } .fg-low { color: var(--low); } .fg-unknown { color: var(--unknown); } .fg-ok { color: var(--ok); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.legend button { padding: 4px 11px 4px 8px; border-radius: 999px; font-size: 12.5px; gap: 6px; }
+.legend button b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.legend button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.charthead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.plot { position: relative; margin-top: 10px; }
+.plot svg { display: block; width: 100%; overflow: visible; }
+.plot text { font-size: 11px; fill: var(--ink2); font-variant-numeric: tabular-nums; }
+.plot .endlabel { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .14); white-space: nowrap; z-index: 2; }
+.tip div { display: flex; justify-content: space-between; gap: 14px; }
+.tip .t { font-weight: 600; margin-bottom: 4px; }
+.placeholder { border: 1px dashed var(--line); border-radius: 10px; padding: 30px 18px; text-align: center; color: var(--ink2); font-size: 12.5px; margin-top: 12px; }
+.facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 22px -22px -20px; border-top: 1px solid var(--hair); }
+.fact { padding: 14px 22px 16px; border-left: 1px solid var(--hair); }
+.fact:first-child { border-left: 0; }
+.fact .head { display: flex; gap: 7px; align-items: center; color: var(--ink2); font-size: 12.5px; }
+.fact .v { font-family: var(--display); font-size: 24px; font-weight: 600; font-stretch: 87%; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* inventory */
+.group + .group { margin-top: 18px; }
+.grouphead { display: flex; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 600; margin: 14px 0 8px; }
+.grouphead i { width: 8px; height: 8px; border-radius: 2px; background: var(--h); }
+.grouphead span { color: var(--ink3); font-weight: 500; font-variant-numeric: tabular-nums; }
+.items { display: grid; grid-template-columns: repeat(auto-fill, minmax(214px, 1fr)); gap: 8px; }
+.item { justify-content: flex-start; text-align: left; gap: 12px; padding: 9px 12px 9px 9px; border-radius: 12px; min-width: 0; border-color: var(--hair); font-weight: 400; }
+.item:hover:not(:disabled) { border-color: var(--h); background: color-mix(in srgb, var(--hw) 35%, var(--surface)); }
+.item .pic { width: 46px; height: 46px; border-radius: 10px; background: color-mix(in srgb, var(--hw) 55%, var(--surface)); display: grid; place-items: center; flex: none; }
+.item .txt { min-width: 0; flex: 1; }
+.item .txt b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .txt span { display: block; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .st { display: flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 600; flex: none; font-variant-numeric: tabular-nums; }
+.namecell { display: flex; gap: 10px; align-items: center; }
+
+/* findings */
+.chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 3px 9px 3px 7px; border-radius: 999px; white-space: nowrap; }
+.chip.high { background: var(--high-w); } .chip.medium { background: var(--medium-w); } .chip.low { background: var(--low-w); }
+.chip.unknown { background: var(--unknown-w); } .chip.ok { background: var(--ok-w); } .chip.plain { background: var(--chip); color: var(--ink2); font-weight: 500; }
+.findings { margin: 10px -10px 0; }
+.finding { display: grid; grid-template-columns: 108px minmax(0, 1fr) auto; gap: 12px; padding: 11px 10px; border-top: 1px solid var(--hair); cursor: pointer; border-radius: 8px; }
+.finding:first-child { border-top-color: transparent; }
+.finding:hover { background: var(--chip); }
+.finding:hover + .finding { border-top-color: transparent; }
+.finding .what { font-weight: 600; }
+.finding .side { display: flex; gap: 10px; align-items: center; align-self: start; color: var(--ink2); font-size: 12px; white-space: nowrap; padding-top: 2px; }
+.finding .chev { transition: transform .15s; display: flex; }
+.finding.open .chev, details[open] summary .chev { transform: rotate(180deg); }
+.finding .more { display: none; margin-top: 10px; padding: 12px 14px; background: var(--page); border-radius: 10px; cursor: default; max-width: 70ch; }
+.finding.open .more { display: block; }
+.finding.open { background: var(--chip); }
+.finding .more button { margin-top: 10px; }
+.new { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; color: var(--accent); background: var(--accent-wash); border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 1px; }
+details { margin-top: 14px; border-top: 1px solid var(--hair); padding-top: 12px; }
+summary { cursor: pointer; color: var(--ink2); font-size: 13px; display: flex; gap: 7px; align-items: center; list-style: none; font-weight: 500; }
+summary::-webkit-details-marker { display: none; }
+summary .chev { display: flex; }
+.oklist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 24px; }
+.oklist li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 3px 0; }
+.acclist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.changes { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.changes li { display: flex; gap: 9px; align-items: flex-start; }
+.progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.step { display: inline-flex; gap: 6px; align-items: center; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--chip); color: var(--ink2); font-size: 12.5px; }
+.step.done { background: var(--ok-w); color: var(--ink); }
+.step.now { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
+.spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .finding .chev { transition: none; } }
+
+/* network map */
+.content.wide { max-width: 1560px; }
+.netmap { overflow-x: auto; margin: 6px -8px 0; }
+.netmap text { font-family: var(--body); }
+.mname { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.mdet { font-size: 12px; fill: var(--ink2); }
+.mlink { font-size: 11.5px; fill: var(--ink); }
+.mplace { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; fill: var(--ink2); }
+.mbadge { font-size: 12px; font-weight: 700; }
+.mnode[role=button] { cursor: pointer; outline: none; }
+.mhit { fill: transparent; stroke: transparent; stroke-width: 1.5; }
+.mnode[role=button]:hover .mhit, .mnode:focus-visible .mhit { fill: color-mix(in srgb, var(--accent-wash) 55%, transparent); }
+.mnode.on .mhit { stroke: var(--accent); fill: color-mix(in srgb, var(--accent-wash) 55%, transparent); }
+
+/* print: the page that is open, on white paper, without controls */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  :root { color-scheme: light; --page: #fff; --surface: #ffffff; --ink: #14201e; --ink2: #566462; --ink3: #8a9694; --line: #d9e0de; --hair: #e8eceb; --chip: #eef2f1; --accent: #0f766e; --accent-ink: #ffffff; --accent-wash: #dcefec; --high: #dc3c3d; --medium: #f2a600; --low: #257de0; --unknown: #8a8f98; --ok: #0a9a1f; --high-w: #fbe9e9; --medium-w: #fdf2d6; --low-w: #e3eefb; --unknown-w: #eceef0; --ok-w: #e1f3e4; --shadow: none; }
+  .hue-web { --h: #0f766e; --hw: #dff0ed; } .hue-code { --h: #6a4ce2; --hw: #ebe7fb; } .hue-server { --h: #c2377a; --hw: #fbe5ee; }
+  .hue-devices { --h: #4f7f1f; --hw: #e7f1da; } .hue-local { --h: #566462; --hw: #e6ebea; } .hue-network { --h: #8a5a2b; --hw: #f3e8da; }
+  body { background: #fff; font-size: 12px; }
+  .rail, button:not(.item), .legend, .note, .chev, dialog { display: none !important; }
+  .shell { display: block; } .content, .content.wide { max-width: none; padding: 0; }
+  .card { box-shadow: none; border-color: #c9d0ce; break-inside: avoid; }
+  .netmap { overflow: visible; margin: 0; }
+  .netmap svg { min-width: 0 !important; width: auto !important; max-height: 250mm; margin: 0 auto; }
+  .finding .more { display: block; background: none; padding: 4px 0 0; }
+  details > :not(summary) { display: revert; }
+}
+
+/* tables and forms */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { text-align: left; padding: 9px 8px; border-top: 1px solid var(--hair); vertical-align: middle; overflow-wrap: anywhere; }
+th { font-size: 12px; font-stretch: 85%; letter-spacing: .07em; text-transform: uppercase; color: var(--ink2); font-weight: 600; border-top: 0; }
+td:first-child, th:first-child { padding-left: 0; }
+td:first-child { min-width: 150px; overflow-wrap: break-word; }
+td.btns { white-space: nowrap; text-align: right; padding-right: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 22px; width: min(480px, 92vw); box-shadow: 0 20px 50px rgba(0, 0, 0, .25); }
+dialog::backdrop { background: rgba(8, 16, 15, .5); }
+label { display: block; margin-top: 12px; font-size: 12.5px; color: var(--ink2); font-weight: 500; }
+label.check { color: var(--ink); font-size: 14px; font-weight: 400; }
+input[type=text], input[type=date], input[type=number], select, textarea { width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: 2px solid var(--accent-wash); }
+input[type=checkbox] { accent-color: var(--accent); }
+textarea { min-height: 72px; resize: vertical; font-family: var(--mono); font-size: 12.5px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; align-items: center; }
+.error { color: var(--high); font-weight: 600; }
+.note { color: var(--ink2); font-size: 12.5px; max-width: 80ch; }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; height: auto; flex-direction: row; align-items: center; gap: 2px; padding: 10px 12px; overflow-x: auto; }
+  .brand { padding: 0 10px 0 4px; } .brand div, .railhead, .railfoot { display: none; }
+  .nav { width: auto; white-space: nowrap; padding: 7px 10px; }
+  .nav.on::before { display: none; }
+  .content { padding: 20px 16px 48px; }
+  .summary { grid-template-columns: 1fr; gap: 24px; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fact:nth-child(3) { border-left: 0; } .fact:nth-child(n+3) { border-top: 1px solid var(--hair); }
+  .grid2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .finding { grid-template-columns: minmax(0, 1fr) auto; }
+  .finding > :first-child { grid-column: 1 / -1; }
+  .hero { font-size: 54px; }
+  .nav span.lbl { display: none; } .nav.on span.lbl { display: inline; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <div class="brand"><div class="mark" id="mark"></div><div><b id="title"></b><span id="brandSub"></span></div></div>
+    <nav id="nav" style="display:contents"></nav>
+    <div class="railfoot">
+      <select id="lang" aria-label="Language"></select>
+      <p><span id="footIcon"></span><span id="railNote"></span></p>
+    </div>
+  </aside>
+  <main class="content" id="body"></main>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgForm">
+    <h2 id="dlgTitle"></h2>
+    <p class="muted small" id="dlgHint"></p>
+    <div id="dlgFields"></div>
+    <div class="error small" id="dlgErr"></div>
+    <div class="dlg-actions"><button type="button" id="dlgCancel"></button><button class="primary" type="submit" id="dlgSave"></button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+let D = null, focus = null, filter = null, ovSev = null, timer = null, view = null, dlgSave = null, generalForm = null, trendTable = false;
+const openKeys = new Set();
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+
+// Icons drawn for this project: 24px grid, 1.75px round strokes.
+const ICONS = {
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.500-7-5.500-7-10V6l7-3z"/><path d="M9 12l2.200 2.200L15.200 10"/>',
+  web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.700 3.800 5.700 3.800 9s-1.300 6.300-3.800 9c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.01M7 16.500h.01"/>',
+  local: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 20h20"/>',
+  devices: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.500h.01M11 16.500h.01M17 13V9.500M13.500 6.500a5 5 0 0 1 7 0M15.300 8.600a2.400 2.400 0 0 1 3.400 0"/>',
+  high: '<path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4.500M12 17.300h.01"/>',
+  medium: '<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.300h.01"/>',
+  low: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.800h.01"/>',
+  unknown: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.700.400-1.100.900-1.100 1.800M12 16.800h.01"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.400l2.700 2.700L16 9.300"/>',
+  play: '<path d="M7.500 4.500v15l12-7.500-12-7.500z"/>',
+  overview: '<rect x="3" y="3" width="8" height="8" rx="1.500"/><rect x="13" y="3" width="8" height="5" rx="1.500"/><rect x="13" y="10" width="8" height="11" rx="1.500"/><rect x="3" y="13" width="8" height="8" rx="1.500"/>',
+  settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  edit: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  check: '<path d="M5 12.500l4.500 4.500L19 7"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  domains: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a2.500 2.500 0 0 0 5 0v-1a9 9 0 1 0-3.500 7.100"/>',
+  repos: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-12 2-12 6"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5zM14 3v5h5M9.500 12.500l5 5M14.500 12.500l-5 5"/>',
+  wifi: '<path d="M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4.200 4.200 0 0 1 6 0M12 19.500h.01"/>',
+  flag: '<path d="M5 21V4M5 4h12l-2.500 4 2.500 4H5"/>',
+  trend: '<path d="M4 17l5-5 4 3 7-8M15 7h5v5"/>',
+  home: '<path d="M4 11l8-7 8 7M6 10v10h12V10"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  network: '<circle cx="12" cy="5" r="2.500"/><circle cx="5" cy="19" r="2.500"/><circle cx="19" cy="19" r="2.500"/><path d="M12 7.500v4M5 16.500v-5h14v5"/>',
+  print: '<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const LIST_ICON = { sites: "web", domains: "domains", repos: "repos", servers: "server", "local.must_not_exist": "file", devices: "devices", known_devices: "wifi" };
+
+// Illustrations of what the audit looks after: 48px grid, ink outline, tinted body (.f), one accent detail (.a / .as).
+const ART = {
+  site: '<rect class="f" x="5" y="8" width="38" height="32" rx="4"/><path d="M5 17h38"/><circle class="a" cx="11" cy="12.500" r="1.600"/><circle class="a" cx="16.500" cy="12.500" r="1.600"/><path d="M12 24h13M12 30h24"/><path class="as" d="M12 35h8"/>',
+  domain: '<circle class="f" cx="24" cy="24" r="17"/><path d="M7 24h34M24 7c5 5 7.500 10.500 7.500 17S29 36 24 41c-5-5-7.500-10.500-7.500-17S19 12 24 7z"/><circle class="a" cx="36" cy="12" r="4.500"/>',
+  repo: '<path class="f" d="M5 13a3 3 0 0 1 3-3h10l4 5h18a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V13z"/><path class="as" d="M20 23l-5 5 5 5M28 23l5 5-5 5"/>',
+  server: '<rect class="f" x="7" y="6" width="34" height="15" rx="3.500"/><rect class="f" x="7" y="27" width="34" height="15" rx="3.500"/><circle class="a" cx="14" cy="13.500" r="2"/><circle class="a" cx="14" cy="34.500" r="2"/><path d="M22 13.500h13M22 34.500h13M18 21v6M30 21v6"/>',
+  pc: '<rect class="f" x="5" y="7" width="38" height="25" rx="3.500"/><path d="M24 32v7M15 40h18"/><path class="as" d="M12 25l6-6 5 4 8-9"/>',
+  laptop: '<rect class="f" x="9" y="9" width="30" height="21" rx="3"/><path class="f" d="M3 34h42v1.500a3.500 3.500 0 0 1-3.500 3.500h-35A3.500 3.500 0 0 1 3 35.500V34z"/><path class="as" d="M20 36.500h8"/>',
+  tv: '<rect class="f" x="4" y="8" width="40" height="25" rx="3"/><path d="M16 41l2.500-8M32 41l-2.500-8"/><circle class="a" cx="38.500" cy="28" r="1.800"/>',
+  router: '<path d="M13 26L10 8M35 26l3-18"/><rect class="f" x="5" y="26" width="38" height="13" rx="4"/><circle class="a" cx="12" cy="32.500" r="1.800"/><circle class="a" cx="18" cy="32.500" r="1.800"/><path d="M26 32.500h10M12 39v3M36 39v3"/>',
+  ap: '<path class="as" d="M12 10a17 17 0 0 1 24 0M17.500 15a9.500 9.500 0 0 1 13 0"/><ellipse class="f" cx="24" cy="31" rx="18" ry="10"/><circle class="a" cx="24" cy="31" r="2.500"/>',
+  nas: '<rect class="f" x="10" y="5" width="28" height="38" rx="4"/><path d="M16 13h16M16 20h16M16 27h16"/><circle class="a" cx="17.500" cy="35.500" r="2"/><path d="M24 35.500h8"/>',
+  phone: '<rect class="f" x="14" y="4" width="20" height="40" rx="5"/><path d="M21.500 9h5"/><path class="as" d="M20 38.500h8"/>',
+  printer: '<path d="M14 17V6h20v11"/><rect class="f" x="5" y="17" width="38" height="18" rx="3.500"/><rect class="p" x="13" y="29" width="22" height="13" rx="1.500"/><circle class="a" cx="37" cy="23" r="1.800"/><path d="M18 35.500h12"/>',
+  camera: '<path d="M6 13h36"/><path class="f" d="M9 13h30v5a15 15 0 0 1-30 0v-5z"/><circle class="p" cx="24" cy="20.500" r="6"/><circle class="a" cx="24" cy="20.500" r="2.500"/><path d="M24 33v8"/>',
+  iot: '<rect class="f" x="10" y="10" width="28" height="28" rx="8"/><path d="M20 19v6M28 19v6"/><path class="as" d="M24 30v8"/>',
+  other: '<path d="M18 6v6M24 6v6M30 6v6M18 36v6M24 36v6M30 36v6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/><rect class="f" x="12" y="12" width="24" height="24" rx="4"/><rect class="a" x="20" y="20" width="8" height="8" rx="1.500"/>',
+  switch: '<rect class="f" x="4" y="15" width="40" height="18" rx="3.500"/><path d="M10 21h2M16 21h2M22 21h2M28 21h2M10 27h2M16 27h2M22 27h2M28 27h2"/><circle class="a" cx="37" cy="24" r="2"/>',
+  appliance: '<rect class="f" x="9" y="5" width="30" height="38" rx="4"/><path d="M9 14h30"/><circle class="p" cx="24" cy="28" r="9"/><circle class="a" cx="33" cy="9.500" r="1.800"/>',
+  file: '<path class="f" d="M27 5H13a3 3 0 0 0-3 3v32a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V16L27 5z"/><path d="M27 5v11h11"/><path class="as" d="M19 26l10 10M29 26L19 36"/>',
+};
+const PART_ART = { web: "site", code: "repo", server: "server", local: "laptop", devices: "router", network: "switch" };
+const DOMAIN_MSG = /^(ok_)?(dmarc|domain)|^bad_domain/;  // a site and a domain may share a name
+const GROUPS = [
+  { list: "sites", part: "web", key: "name", own: f => !DOMAIN_MSG.test(f.msg), art: () => "site", sub: it => { try { return new URL(it.url).host; } catch (e) { return it.url; } } },
+  { list: "domains", part: "web", key: "domain", own: f => DOMAIN_MSG.test(f.msg), art: () => "domain", sub: () => "" },
+  { list: "repos", part: "code", key: "name", art: () => "repo", sub: it => it.path },
+  { list: "servers", part: "server", key: "name", art: () => "server", sub: it => (it.services || []).join(", ") },
+  { list: "devices", part: "devices", key: "name", art: it => deviceKind(it), sub: it => it.model },
+  { list: "known_devices", part: "network", key: "name", art: it => deviceKind(it), sub: it => it.mac },
+];
+const KIND_RULES = [["switch", /switch|přepínač|\bcrs\d/i], ["appliance", /pračk|sušičk|lednic|myčk|washer|dryer|fridge|dishwasher|spotřebič/i], ["tv", /\btv\b|televi|bravia|\boled\b/i], ["nas", /\bnas\b|synology|qnap|\bnsa?\d|diskstation/i],
+  ["ap", /unifi|\buap\b|\bap\b|access point|vysílač/i], ["router", /router|gateway|modem|mikrotik|fritz/i],
+  ["phone", /phone|telefon|iphone|android|galaxy|pixel|mobil/i], ["laptop", /notebook|laptop|macbook|thinkpad/i],
+  ["pc", /\bpc\b|desktop|počítač|imac|workstation/i], ["printer", /printer|tiskárn|laserjet/i], ["camera", /camera|kamera|\bcam\b/i]];
+function deviceKind(it) {
+  if (it.type && it.type !== "auto" && ART[it.type]) return it.type;
+  const text = `${it.name || ""} ${it.model || ""}`;
+  return (KIND_RULES.find(([, rx]) => rx.test(text)) || ["other"])[0];
+}
+function art(name, hue, cls) {
+  const e = document.createElementNS(SVG, "svg");
+  e.setAttribute("viewBox", "0 0 48 48"); e.setAttribute("class", `art hue-${hue}` + (cls ? " " + cls : "")); e.setAttribute("aria-hidden", "true");
+  e.innerHTML = ART[name] || ART.other;
+  return e;
+}
+function itemArt(list, it, cls) {
+  const g = GROUPS.find(x => x.list === list);
+  if (g) return art(g.art(it), g.part, cls);
+  if (list === "known_devices") return art(deviceKind(it), "devices", cls);
+  if (list === "local.must_not_exist") return art("file", "local", cls);
+  return null;
+}
+function matches(f, g, name) { return f.part === g.part && (!g.own || g.own(f)) && (f.subject === name || f.subject.startsWith(name + " (")); }
+
+function icon(name, cls) {
+  const s = document.createElementNS(SVG, "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ico" + (cls ? " " + cls : "")); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = ICONS[name] || "";
+  return s;
+}
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat(3)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function s(tag, attrs, ...kids) {
+  const e = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(k));
+  return e;
+}
+function setKids(el, ...kids) { el.replaceChildren(...kids.flat(3).filter(k => k != null && k !== false)); }
+function t(key, params) {
+  const v = D && D.ui[key];
+  return v == null ? key : v.replace(/\{(\w+)\}/g, (m, k) => params && k in params ? params[k] : m);
+}
+function fieldLabel(list, k) { return D.ui[`f.${list ? list + "." : ""}${k}`] || D.ui["f." + k] || k; }
+function optLabel(f, o) { return f.k === "language" ? D.langs[o] || o : t("opt." + o); }
+function fmtDate(v) {
+  if (!v) return "";
+  if (D.lang !== "cs") return v;
+  const [d, time] = v.split(" "), [y, m, dd] = d.split("-");
+  return `${+dd}. ${+m}. ${y}` + (time ? " " + time : "");
+}
+function daysSince(d) { return d ? Math.max(0, Math.round((new Date(D.today) - new Date(d.slice(0, 10))) / 864e5)) : null; }
+function chip(sev, text) { return h("span", { class: "chip " + sev }, h("span", { class: "fg-" + sev, style: "display:flex" }, icon(sev, "s")), text); }
+
+async function api(path, body, list) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Panel": "1" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(t("err." + (j.error || "bad_request"), { field: fieldLabel(list, j.field || "") }));
+  return j;
+}
+async function load(fromPoll) {
+  D = await api("/api/state");
+  if (view == null) view = D.first_run ? "settings" : "overview";
+  render(fromPoll);
+  clearTimeout(timer);
+  if (D.run.running) timer = setTimeout(() => load(true), 1200);
+}
+async function start(parts) {
+  try { await api("/api/run", { parts }); } catch (e) { alert(e.message); }
+  load();
+}
+async function config(body, list) { await api("/api/config", body, list); await load(); }
+async function tryConfig(body, list) { try { await config(body, list); } catch (e) { alert(e.message); } }
+
+// ------------------------------------------------------------------------------------- forms
+function buildFields(fields, values, list) {
+  const inputs = {};
+  const node = h("div", {}, fields.map(f => {
+    const v = values[f.k];
+    let el;
+    if (f.t === "bool") {
+      el = h("input", { type: "checkbox" }); el.checked = !!v;
+      inputs[f.k] = () => el.checked;
+      return h("label", { class: "check" }, el, " " + fieldLabel(list, f.k));
+    }
+    if (f.t === "list") { el = h("textarea", { placeholder: t("one_per_line") }); el.value = (v || []).join("\n"); inputs[f.k] = () => el.value.split("\n"); }
+    else if (f.t === "select") { el = h("select", {}, f.opts.map(o => h("option", { value: o }, optLabel(f, o)))); el.value = v || f.opts[0]; inputs[f.k] = () => el.value; }
+    else {
+      el = h("input", { type: f.t === "date" ? "date" : f.t === "int" ? "number" : "text", required: !!f.req });
+      el.value = v == null ? "" : v; inputs[f.k] = () => el.value;
+    }
+    return h("label", {}, fieldLabel(list, f.k), el);
+  }));
+  return { node, read: () => Object.fromEntries(Object.entries(inputs).map(([k, get]) => [k, get()])) };
+}
+function getPath(obj, path) { return path.split(".").reduce((o, k) => o == null ? o : o[k], obj); }
+function defaults(fields) { return Object.fromEntries(fields.filter(f => "default" in f).map(f => [f.k, f.default])); }
+
+function openForm(title, fields, values, list, onSave, hint) {
+  const form = buildFields(fields, values, list);
+  $("dlgTitle").textContent = title;
+  $("dlgHint").textContent = hint || ""; $("dlgHint").hidden = !hint;
+  $("dlgErr").textContent = "";
+  $("dlgFields").replaceChildren(form.node);
+  dlgSave = () => onSave(form.read());
+  $("dlg").showModal();
+}
+$("dlgCancel").addEventListener("click", () => $("dlg").close());
+$("dlgForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  try { await dlgSave(); $("dlg").close(); } catch (e) { $("dlgErr").textContent = e.message; }
+});
+
+function cellText(list, f, v) {
+  if (f.t === "bool") return t(v ? "yes" : "no");
+  if (f.t === "list") return (v || []).join(", ") || "–";
+  if (f.t === "select") return optLabel(f, v);
+  return v || "–";
+}
+function listTable(list) {
+  const fields = D.lists[list], cols = fields.filter(f => f.col), items = getPath(D.config, list) || [];
+  const rows = items.map((it, i) => h("tr", {},
+    cols.map((f, c) => {
+      if (c === 0) return h("td", {}, h("div", { class: "namecell" }, itemArt(list, it, "m"),
+        h("div", {}, h("strong", {}, cellText(list, f, it[f.k])), it.note ? h("div", { class: "muted small" }, it.note) : null)));
+      const cell = h("td", {}, f.t === "date" ? fmtDate(it[f.k]) || "–" : cellText(list, f, it[f.k]));
+      if (f.t === "date" && it[f.k]) {
+        const age = daysSince(it[f.k]);
+        cell.append(h("div", { class: "small " + (list === "devices" && age > D.config.devices_max_age_days ? "error" : "muted") }, t("days_ago", { n: age })));
+      }
+      return cell;
+    }),
+    h("td", { class: "btns" },
+      list === "devices" ? h("button", { class: "sm", title: t("verified_title"), onclick: () =>
+        openForm(t("verify_title"), [{ k: "firmware", t: "text" }], { firmware: it.firmware }, list,
+          v => config({ action: "verified", list, index: i, firmware: v.firmware }, list)) }, icon("check", "s"), t("verified_today")) : null,
+      h("button", { class: "quiet", title: t("edit"), "aria-label": t("edit"), onclick: () => openForm(t("edit"), fields, it, list, v => config({ action: "update", list, index: i, item: v }, list)) }, icon("edit", "s")),
+      h("button", { class: "quiet danger", title: t("delete"), "aria-label": t("delete"), onclick: () => { if (confirm(t("confirm_delete", { name: it[cols[0].k] }))) tryConfig({ action: "delete", list, index: i }, list); } }, icon("trash", "s")))));
+  return h("div", {},
+    items.length ? h("div", { class: "scroll" }, h("table", {},
+      h("thead", {}, h("tr", {}, cols.map(f => h("th", {}, fieldLabel(list, f.k))), h("th", {}))), h("tbody", {}, rows))) : h("p", { class: "muted small" }, t("empty")),
+    h("p", {}, h("button", { class: "sm", onclick: () => openForm(t("add"), fields, defaults(fields), list, v => config({ action: "add", list, item: v }, list)) }, icon("plus", "s"), t("add"))));
+}
+
+// ----------------------------------------------------------------------------------- figures
+// One whole split into parts: widths follow the counts, a zero part draws nothing.
+function segBar(counts, thin) {
+  const total = D.severities.reduce((n, k) => n + (counts[k] || 0), 0);
+  const name = D.severities.filter(k => counts[k]).map(k => `${D.sev_names[k]}: ${counts[k]}`).join(", ") || t("no_findings");
+  const bar = h("div", { class: "seg" + (thin ? " thin" : ""), role: "img", "aria-label": name, title: name });
+  if (!total) bar.append(h("span", { class: "empty" }));
+  for (const k of D.severities) if (counts[k]) {
+    const share = counts[k] / total;
+    bar.append(h("span", { class: "bg-" + k, style: `flex:${counts[k]} 1 0`, title: `${D.sev_names[k]}: ${counts[k]}` }, !thin && share > 0.07 ? String(counts[k]) : null));
+  }
+  return bar;
+}
+function countsOf(rows) { return Object.fromEntries(D.severities.map(k => [k, rows.filter(f => f.sev === k).length])); }
+function niceMax(v) { const steps = [4, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 1000]; return steps.find(x => x >= v) || Math.ceil(v / 500) * 500; }
+
+function trendChart() {
+  const pts = D.history.map(e => ({ ...e, total: D.severities.reduce((n, k) => n + (e[k] || 0), 0) }));
+  const head = h("div", { class: "charthead" },
+    h("div", {}, h("div", { class: "label" }, t("trend")), h("div", { class: "muted small" }, t("trend_sub", { n: pts.length }))),
+    pts.length > 1 ? h("button", { class: "quiet sm", onclick: () => { trendTable = !trendTable; render(); } }, icon(trendTable ? "trend" : "table", "s"), t(trendTable ? "chart" : "table")) : null);
+  if (pts.length < 2) return h("div", {}, head, h("div", { class: "placeholder" }, t("trend_empty")));
+  if (trendTable) return h("div", {}, head, h("div", { class: "scroll", style: "max-height:230px;overflow-y:auto" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, t("run_col")), D.severities.map(k => h("th", { class: "num" }, D.sev_names[k])), h("th", { class: "num" }, t("total")))),
+    h("tbody", {}, pts.slice().reverse().map(p => h("tr", {}, h("td", {}, fmtDate(p.date)), D.severities.map(k => h("td", { class: "num" }, String(p[k] || 0))), h("td", { class: "num" }, h("strong", {}, String(p.total)))))))));
+  const plot = h("div", { class: "plot" });
+  requestAnimationFrame(() => drawTrend(plot, pts));
+  return h("div", {}, head, plot);
+}
+function drawTrend(plot, pts) {
+  const W = Math.max(260, plot.clientWidth), H = 176, m = { l: 26, r: 30, t: 14, b: 24 };
+  const max = niceMax(Math.max(...pts.map(p => p.total), 1));
+  const x = i => m.l + (W - m.l - m.r) * i / (pts.length - 1), y = v => m.t + (H - m.t - m.b) * (1 - v / max);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.total).toFixed(1)}`).join(" ");
+  const last = pts.length - 1;
+  const cross = s("line", { y1: m.t, y2: H - m.b, stroke: "var(--ink2)", "stroke-width": 1, visibility: "hidden" });
+  const dot = s("circle", { r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": t("trend") },
+    [0, max / 2, max].map(v => s("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: v ? "var(--hair)" : "var(--line)", "stroke-width": 1 })),
+    [0, max / 2, max].map(v => s("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }, String(v))),
+    s("text", { x: m.l, y: H - 5 }, fmtDate(pts[0].date.slice(0, 10))),
+    s("text", { x: W - m.r, y: H - 5, "text-anchor": "end" }, fmtDate(pts[last].date.slice(0, 10))),
+    s("path", { d: `${line} L${x(last).toFixed(1)} ${y(0)} L${x(0)} ${y(0)} Z`, fill: "var(--accent)", opacity: .1 }),
+    s("path", { d: line, fill: "none", stroke: "var(--accent)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    cross,
+    s("circle", { cx: x(last), cy: y(pts[last].total), r: 4.5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }),
+    s("text", { class: "endlabel", x: x(last) + 9, y: y(pts[last].total) + 4 }, String(pts[last].total)),
+    dot);
+  const tip = h("div", { class: "tip", hidden: true });
+  const show = i => {
+    const p = pts[i];
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(p.total)); dot.setAttribute("visibility", "visible");
+    setKids(tip, h("div", { class: "t" }, fmtDate(p.date)),
+      D.severities.map(k => h("div", {}, h("span", {}, h("i", { class: "dot bg-" + k }), D.sev_names[k]), h("b", {}, String(p[k] || 0)))),
+      h("div", { style: "border-top:1px solid var(--hair);margin-top:4px;padding-top:4px" }, h("span", {}, t("total")), h("b", {}, String(p.total))));
+    tip.hidden = false;
+    const left = x(i) / W * plot.clientWidth;
+    tip.style.top = "0px";
+    tip.style.left = left > plot.clientWidth / 2 ? "" : left + 12 + "px";
+    tip.style.right = left > plot.clientWidth / 2 ? plot.clientWidth - left + 12 + "px" : "";
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    show(Math.max(0, Math.min(last, Math.round((px - m.l) / (W - m.l - m.r) * last))));
+  });
+  svg.addEventListener("pointerleave", hide);
+  setKids(plot, svg, tip);
+}
+
+// ------------------------------------------------------------------------------- network map
+let netSel = null;
+const macNorm = m => (m || "").toLowerCase().split(/[:-]/).map(x => x.padStart(2, "0")).join("-");
+// Pictures of the devices for the map, drawn around 0,0 in their real colours; hh is half the height.
+const PIC = {
+  internet: { hh: 40, d: '<path d="M-70 22a26 26 0 0 1 4-51 36 36 0 0 1 68-10 28 28 0 0 1 44 22 22 22 0 0 1-6 39z" fill="#fff" stroke="#7d858f" stroke-width="2"/>' },
+  switch: { hh: 34, d: () => {
+    let p = "";
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) p += `<rect x="${-62 + i * 16}" y="${-17 + r * 20}" width="12" height="11" rx="1.5" fill="#23272e"/><rect x="${-59 + i * 16}" y="${-17 + r * 28}" width="6" height="3" fill="#c9a23a"/>`;
+    return '<rect x="-166" y="-30" width="16" height="60" rx="2" fill="#c8cbd0" stroke="#8a8f98"/><rect x="150" y="-30" width="16" height="60" rx="2" fill="#c8cbd0" stroke="#8a8f98"/>' +
+      '<rect x="-150" y="-32" width="300" height="64" rx="4" fill="#eceef0" stroke="#8a8f98" stroke-width="1.5"/><rect x="-140" y="-20" width="50" height="40" rx="2" fill="#1b2a3a" stroke="#5a6470"/>' +
+      '<rect x="-134" y="-14" width="38" height="5" fill="#57c2ff"/><rect x="-134" y="-5" width="26" height="4" fill="#8fd18f"/><rect x="-134" y="3" width="32" height="4" fill="#57c2ff"/>' + p +
+      '<rect x="132" y="-17" width="13" height="14" rx="1.5" fill="#7b8089" stroke="#555"/><circle cx="138" cy="12" r="3" fill="#3fbf5a"/>';
+  } },
+  router: { hh: 58, d: () => {
+    const ant = [-72, 0, 72].map(x => `<rect x="${x - 4.5}" y="-58" width="9" height="66" rx="4" fill="#2a2d33" stroke="#6f767f"/><rect x="${x - 6}" y="2" width="12" height="9" rx="2" fill="#16181b"/>`).join("");
+    let leds = ""; for (let i = 0; i < 7; i++) leds += `<circle cx="${-36 + i * 12}" cy="27" r="2.2" fill="${i === 3 ? "#3a3d42" : "#4fd66a"}"/>`;
+    return ant + '<path d="M-96 10h192l-10 30a6 6 0 0 1-6 4h-160a6 6 0 0 1-6-4z" fill="#1a1c20" stroke="#6f767f" stroke-width="1.5"/><path d="M-92 13h184l-3 8h-178z" fill="#3a3e45" opacity=".7"/>' + leds;
+  } },
+  ap: { hh: 46, d: '<circle r="44" fill="#fbfbfb" stroke="#c3c7cc" stroke-width="1.5"/><circle r="38" fill="none" stroke="#e6e8eb"/><circle r="24" fill="none" stroke="#2f8fff" stroke-width="3.5"/>' },
+  nas: { hh: 50, d: '<rect x="-34" y="-50" width="68" height="100" rx="7" fill="#15171a" stroke="#6f767f"/><rect x="-26" y="-42" width="52" height="62" rx="3" fill="#24272c" stroke="#33373d"/>' +
+    '<rect x="-20" y="-36" width="40" height="3" fill="#33373d"/><rect x="-20" y="-28" width="40" height="3" fill="#33373d"/><rect x="-20" y="-20" width="40" height="3" fill="#33373d"/>' +
+    '<circle cx="-18" cy="34" r="5" fill="#101214" stroke="#4aa3ff" stroke-width="1.5"/><circle cx="2" cy="34" r="2.2" fill="#4aa3ff"/><circle cx="12" cy="34" r="2.2" fill="#4aa3ff"/>' },
+  tv: { hh: 44, d: '<rect x="-62" y="-42" width="124" height="74" rx="3" fill="#101113" stroke="#6f767f"/><rect x="-57" y="-37" width="114" height="64" fill="#2a4a68"/><path d="M-57 27L-10-37h30L-27 27z" fill="#3a6288" opacity=".6"/>' +
+    '<rect x="-5" y="32" width="10" height="9" fill="#4a4e55"/><rect x="-32" y="41" width="64" height="4" rx="2" fill="#4a4e55"/>' },
+  pc: { hh: 34, d: '<rect x="-44" y="-32" width="56" height="40" rx="3" fill="#15171a" stroke="#6f767f"/><rect x="-40" y="-28" width="48" height="32" fill="#2a4a68"/><rect x="-20" y="8" width="8" height="9" fill="#4a4e55"/><rect x="-30" y="17" width="28" height="4" rx="2" fill="#4a4e55"/>' +
+    '<rect x="20" y="-34" width="24" height="58" rx="3" fill="#2b2e33" stroke="#6f767f"/><circle cx="32" cy="-24" r="2.5" fill="#4fd66a"/><rect x="26" y="-14" width="12" height="2.5" fill="#666"/>' },
+  laptop: { hh: 30, d: '<rect x="-38" y="-30" width="76" height="48" rx="4" fill="#15171a" stroke="#6f767f"/><rect x="-33" y="-25" width="66" height="38" fill="#2a4a68"/><path d="M-52 18h104l-6 9h-92z" fill="#b9bdc3" stroke="#8a8f98"/>' },
+  phone: { hh: 34, d: '<rect x="-17" y="-34" width="34" height="68" rx="6" fill="#1a1c20" stroke="#6f767f"/><rect x="-13.5" y="-28" width="27" height="54" fill="#2a4a68"/><path d="M-13.5 26L8-28h5.500v10L-4 26z" fill="#3a6288" opacity=".6"/>' },
+  printer: { hh: 34, d: '<rect x="-24" y="-34" width="48" height="26" fill="#fff" stroke="#9aa0a7"/><rect x="-40" y="-10" width="80" height="34" rx="4" fill="#e3e5e8" stroke="#8a8f98" stroke-width="1.5"/>' +
+    '<rect x="-28" y="12" width="56" height="18" fill="#fff" stroke="#9aa0a7"/><circle cx="30" cy="-1" r="2.5" fill="#4fd66a"/><rect x="-32" y="-4" width="22" height="4" fill="#9aa0a7"/>' },
+  camera: { hh: 26, d: '<path d="M-34-18h68v6a34 34 0 0 1-68 0z" fill="#f2f3f5" stroke="#8a8f98" stroke-width="1.5"/><circle cy="0" r="13" fill="#1a1c20"/><circle cy="0" r="5.500" fill="#2a4a68"/>' },
+  appliance: { hh: 34, d: '<rect x="-28" y="-34" width="56" height="68" rx="4" fill="#fbfbfb" stroke="#9aa0a7" stroke-width="1.5"/><line x1="-28" y1="-20" x2="28" y2="-20" stroke="#9aa0a7"/>' +
+    '<circle cy="8" r="17" fill="#dfe6ee" stroke="#6f767f" stroke-width="2"/><circle cx="18" cy="-27" r="3" fill="#6f767f"/>' },
+  iot: { hh: 26, d: '<rect x="-26" y="-26" width="52" height="52" rx="13" fill="#f2f3f5" stroke="#8a8f98" stroke-width="1.5"/><circle r="8" fill="none" stroke="#2f8fff" stroke-width="3"/>' },
+  other: { hh: 24, d: '<rect x="-36" y="-22" width="72" height="44" rx="7" fill="#e3e5e8" stroke="#8a8f98" stroke-width="1.5"/><circle cx="-22" cy="0" r="3.500" fill="#4fd66a"/><rect x="-10" y="-3" width="34" height="6" rx="3" fill="#b9bdc3"/>' },
+};
+function pic(kind) { const p = PIC[kind] || PIC.other; return { hh: p.hh, d: typeof p.d === "function" ? p.d() : p.d }; }
+function guessKind(x) {
+  const p = new Set(x.ports || []);
+  if (p.has(9100) || p.has(515)) return "printer";
+  if (p.has(554) || p.has(37777)) return "camera";
+  if (p.has(8291) || p.has(7547)) return "router";
+  if (p.has(445) && p.has(21)) return "nas";
+  return x.private_mac ? "phone" : "other";
+}
+function wrapText(text, max) {
+  const out = [""];
+  for (const w of String(text).split(/\s+/)) {
+    if (out[out.length - 1] && (out[out.length - 1] + " " + w).length > max) out.push(w); else out[out.length - 1] += (out[out.length - 1] ? " " : "") + w;
+  }
+  return out.slice(0, 2);
+}
+function nodeFindings(mac, name) {
+  const st = D.state.parts, rows = [];
+  if (st.network && mac) rows.push(...st.network.findings.filter(f => f.mac === mac));
+  if (st.devices && name) rows.push(...st.devices.findings.filter(f => f.subject === name || f.subject.startsWith(name + " (")));
+  return rows;
+}
+function worstOf(rows) { return D.severities.find(k => rows.some(f => f.sev === k)); }
+
+function netModel() {
+  const net = D.network, hosts = net ? net.hosts : [], byMac = Object.fromEntries(hosts.map(x => [x.mac, x]));
+  const nodes = D.config.known_devices.map((d, i) => ({ id: "k" + i, idx: i, d, name: d.name, kind: deviceKind(d), mac: macNorm(d.mac), host: byMac[macNorm(d.mac)] || null, kids: [], up: null }));
+  const seen = new Set(nodes.map(n => n.mac)), byName = {};
+  nodes.forEach(n => { if (!(n.name in byName)) byName[n.name] = n; });
+  const hasUp = n => n.d.parent && byName[n.d.parent] && byName[n.d.parent] !== n;
+  const root = nodes.find(n => !hasUp(n) && (n.kind === "router" || n.kind === "switch")) || null;
+  for (const n of nodes) {
+    if (n === root) continue;
+    let p = hasUp(n) ? byName[n.d.parent] : null;
+    for (let q = p, k = 0; q; q = hasUp(q) ? byName[q.d.parent] : null, k++) if (q === n || k > 60) { p = null; break; }
+    n.up = p || root;
+    if (n.up) n.up.kids.push(n);
+  }
+  return { net, nodes, root, tops: nodes.filter(n => !n.up && n !== root), loose: hosts.filter(x => !seen.has(x.mac)) };
+}
+
+function netMap(m) {
+  const U = 184, LV = 300, TOP = 62, Y = d => TOP + (d ? 196 + (d - 1) * LV : 0);
+  const inet = m.root ? { id: "inet", name: t("net.internet"), kind: "internet", kids: [m.root], d: {}, virtual: true } : null;
+  const forest = inet ? [inet] : m.tops;
+  let cursor = U / 2, maxDepth = 0;
+  const all = [];
+  const lay = (n, depth) => {
+    n.depth = depth; maxDepth = Math.max(maxDepth, depth); all.push(n);
+    if (!n.kids.length) { n.x = cursor; cursor += U; return; }
+    n.kids.forEach(k => lay(k, depth + 1));
+    n.x = (n.kids[0].x + n.kids[n.kids.length - 1].x) / 2;
+  };
+  forest.forEach(n => lay(n, 0));
+  if (!all.length) return null;
+  const W = Math.max(cursor - U / 2, 380), H = Y(maxDepth) + 190;
+  all.forEach(n => { n.y = Y(n.depth); n.pic = pic(n.kind); });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("net.map"), style: `display:block;width:100%;min-width:${Math.round(Math.min(W, 1500) * .8)}px;height:auto` });
+  const g = (html) => { const e = s("g", {}); e.innerHTML = html; return e; };
+
+  // places: one soft band per level, so that a house reads as one shape
+  const places = [...new Set(all.map(n => n.d.place).filter(Boolean))];
+  for (const pl of places) {
+    const mine = all.filter(n => n.d.place === pl), depths = [...new Set(mine.map(n => n.depth))].sort((a, b) => a - b);
+    for (const dp of depths) {
+      const xs = mine.filter(n => n.depth === dp).map(n => n.x);
+      svg.append(s("rect", { x: Math.min(...xs) - U / 2 + 6, y: Y(dp) - 160, width: Math.max(...xs) - Math.min(...xs) + U - 12, height: LV, rx: 16, fill: "var(--chip)" }));
+    }
+    const first = mine.filter(n => n.depth === depths[0]).sort((a, b) => a.x - b.x)[0];
+    svg.append(s("text", { x: first.x - U / 2 + 20, y: Y(depths[0]) - 141, class: "mplace" }, pl));
+  }
+  // links
+  const dash = { cable: null, wifi: "9 6", bridge: "9 6", unknown: "2 7" };
+  for (const n of all) for (const k of n.kids) {
+    const link = n.virtual ? (k.d.link || "cable") : k.d.link || "unknown";
+    const y1 = n.y + n.pic.hh + (n.virtual ? 6 : 86), bus = k.y - 134, y2 = k.y - k.pic.hh - 8;
+    const p = s("path", { d: n.x === k.x ? `M${n.x} ${y1}V${y2}` : `M${n.x} ${y1}V${bus}H${k.x}V${y2}`, fill: "none", stroke: link === "unknown" ? "var(--ink3)" : "var(--ink2)", "stroke-width": link === "cable" ? 3 : 2.5, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    if (dash[link]) p.setAttribute("stroke-dasharray", dash[link]);
+    svg.append(p);
+    const lines = [t("opt." + link), ...String(k.d.link_note || "").split(";").map(x => x.trim()).filter(Boolean)].slice(0, 4);
+    const lh = 15, bh = lines.length * lh + 10, bw = Math.min(U - 10, Math.max(...lines.map(x => x.length)) * 6.6 + 20), cy = k.y - 100;
+    svg.append(s("rect", { x: k.x - bw / 2, y: cy - bh / 2, width: bw, height: bh, rx: 8, fill: "var(--surface)", stroke: link === "unknown" ? "var(--ink3)" : "var(--ink2)", "stroke-width": 1.2 }),
+      s("text", { class: "mlink", "text-anchor": "middle" }, lines.map((x, i) => s("tspan", { x: k.x, y: cy - bh / 2 + 16 + i * lh, "font-weight": i ? 400 : 600 }, x))));
+  }
+  // devices
+  for (const n of all) {
+    const rows = n.virtual ? [] : nodeFindings(n.mac, n.name), worst = worstOf(rows), away = !n.virtual && m.net && !n.host;
+    const grp = s("g", { class: "mnode" + (netSel === n.id ? " on" : ""), tabindex: n.virtual ? -1 : 0, role: n.virtual ? "img" : "button", "aria-label": n.name });
+    const body = g(n.pic.d); body.setAttribute("transform", `translate(${n.x} ${n.y})`);
+    if (away) body.setAttribute("opacity", ".35");
+    grp.append(s("rect", { class: "mhit", x: n.x - U / 2 + 10, y: n.y - n.pic.hh - 8, width: U - 20, height: n.pic.hh * 2 + 92, rx: 12 }), body);
+    if (n.virtual) grp.append(s("text", { class: "mname", x: n.x - 6, y: n.y + 9, "text-anchor": "middle", style: "fill:#3b4047" }, n.name));
+    else {
+      let y = n.y + n.pic.hh + 22;
+      for (const line of wrapText(n.name, 22)) { grp.append(s("text", { class: "mname", x: n.x, y, "text-anchor": "middle" }, line)); y += 17; }
+      const last = m.net && m.net.seen && m.net.seen[n.mac];
+      const sub = [n.host && n.host.ip, away ? (last ? t("net.last_short", { date: fmtDate(last.last) }) : t("net.offline")) : null, n.d.note].filter(Boolean);
+      for (const line of sub.slice(0, 2)) { grp.append(s("text", { class: "mdet", x: n.x, y, "text-anchor": "middle" }, wrapText(line, 26)[0])); y += 15; }
+      if (worst) grp.append(s("circle", { cx: n.x + Math.min(U / 2 - 22, 60), cy: n.y - n.pic.hh + 4, r: 12, fill: `var(--${worst})`, stroke: "var(--surface)", "stroke-width": 2 }),
+        s("text", { class: "mbadge", x: n.x + Math.min(U / 2 - 22, 60), y: n.y - n.pic.hh + 8.500, "text-anchor": "middle", fill: worst === "medium" ? "#0b0b0b" : "#fff" }, String(rows.length)));
+      const pick = () => { netSel = netSel === n.id ? null : n.id; render(); };
+      grp.addEventListener("click", pick);
+      grp.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+    }
+    svg.append(grp);
+  }
+  return h("div", { class: "netmap" }, svg);
+}
+
+function portChips(x) {
+  return x && x.ports && x.ports.length ? h("span", {}, x.ports.map(p => h("span", { class: "chip plain", style: "margin:0 4px 4px 0" }, `${p} ${D.port_names[p] || ""}`))) : h("span", { class: "muted" }, t("net.no_ports"));
+}
+function nameDevice(x, root) {
+  const fields = D.lists.known_devices;
+  openForm(t("net.name_it"), fields, { ...defaults(fields), mac: x.mac, type: guessKind(x), parent: root ? root.name : "" }, "known_devices",
+    v => config({ action: "add", list: "known_devices", item: v }, "known_devices"));
+}
+function netDetail(m) {
+  if (!netSel) return null;
+  const n = m.nodes.find(x => x.id === netSel), lo = n ? null : m.loose.find(x => "u" + x.mac === netSel);
+  if (!n && !lo) return null;
+  const x = n ? n.host : lo, mac = n ? n.mac : lo.mac, name = n ? n.name : lo.ip || lo.mac, rows = nodeFindings(mac, n ? n.name : null);
+  const fields = D.lists.known_devices, seen = m.net && m.net.seen && m.net.seen[mac];
+  const line = (k, v) => v ? h("tr", {}, h("td", { class: "muted", style: "width:170px" }, k), h("td", {}, v)) : null;
+  const web = x ? Object.entries(x.http || {}).map(([p, i]) => [i.server, i.title].filter(Boolean).join(" · ")).filter(Boolean).join("; ") : "";
+  return h("div", { class: "card hue-network" },
+    h("div", { class: "cardhead" },
+      h("div", { class: "namecell" }, h("span", { class: "tile" }, art(ART[n ? n.kind : guessKind(lo)] ? (n ? n.kind : guessKind(lo)) : "other", "network", "m")),
+        h("div", {}, h("h2", {}, name), h("div", { class: "muted small" }, n ? [n.d.place, n.d.note].filter(Boolean).join(" · ") : t("net.unknown")))),
+      h("div", { class: "fx", style: "gap:8px" },
+        n ? h("button", { class: "sm", onclick: () => openForm(t("edit"), fields, n.d, "known_devices", v => config({ action: "update", list: "known_devices", index: n.idx, item: v }, "known_devices")) }, icon("edit", "s"), t("edit"))
+          : h("button", { class: "sm primary", style: "padding:6px 12px", onclick: () => nameDevice(lo, m.root) }, icon("plus", "s"), t("net.name_it")),
+        h("button", { class: "quiet sm", onclick: () => { netSel = null; render(); } }, icon("x", "s"), t("net.close")))),
+    h("table", {}, h("tbody", {},
+      line(t("net.col_ip"), x ? x.ip || t("net.v6only") : t("net.offline")),
+      line(t("net.col_mac"), h("span", { class: "mono" }, mac + (x && x.private_mac ? ` (${t("net.private_mac")})` : ""))),
+      line(t("net.col_vendor"), x && [x.vendor, x.hostname].filter(Boolean).join(" · ")),
+      line(t("net.ports"), x ? portChips(x) : null),
+      line("Web", web), line("SSH", x && x.banner && x.banner["22"]), line("UPnP", x && x.upnp && x.upnp.server),
+      line(t("net.first_seen"), seen && fmtDate(seen.first)), line(t("net.last_seen"), seen && fmtDate(seen.last)))),
+    h("div", { class: "label", style: "margin-top:14px" }, t("net.findings")),
+    rows.length ? h("div", { class: "findings" }, rows.map(f => findingRow(f, true))) : h("p", { class: "muted small" }, t("net.none")));
+}
+
+function networkCards() {
+  const m = netModel(), net = m.net, map = netMap(m);
+  const names = Object.fromEntries(m.nodes.map(n => [n.mac, n.name]));
+  const who = mac => names[mac] || mac;
+  const legendLine = (dashArr, label, c) => h("span", { class: "fx small muted", style: "gap:6px;align-items:center" },
+    (() => { const e = s("svg", { viewBox: "0 0 34 6", width: 34, height: 6 }, s("path", { d: "M2 3H32", stroke: c || "var(--ink2)", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none" })); if (dashArr) e.firstChild.setAttribute("stroke-dasharray", dashArr); return e; })(), label);
+  const ch = net && net.changes;
+  const changed = ch && (ch.new.length || ch.gone.length || ch.ports_opened.length || ch.ports_closed.length);
+  return [
+    h("div", { class: "card" },
+      h("div", { class: "cardhead" },
+        h("div", {}, h("div", { class: "label" }, t("net.map")), h("div", { class: "muted small" }, net ? t("net.scanned", { date: fmtDate(net.date), subnet: net.subnet, n: net.hosts.length }) : t("net.never")),
+          net && net.system && net.system.gateway ? h("div", { class: "muted small mono" }, t("net.facts", { gw: net.system.gateway, dns: (net.system.dns || []).join(", ") || "–", dhcp: (net.dhcp || []).map(x => x.server).join(", ") || net.system.dhcp || "–" })) : null),
+        h("div", { class: "fx", style: "gap:14px;flex-wrap:wrap" }, legendLine(null, t("net.legend_cable")), legendLine("9 6", t("net.legend_wifi")), legendLine("2 7", t("net.legend_unknown"), "var(--ink3)"))),
+      map || h("p", { class: "muted small" }, t("empty")),
+      m.loose.length ? h("div", { class: "group hue-network" },
+        h("div", { class: "grouphead" }, h("i", { style: "background:var(--medium)" }), t("net.unknown"), h("span", {}, String(m.loose.length))),
+        h("div", { class: "items" }, m.loose.map(x => {
+          const on = netSel === "u" + x.mac, rows = nodeFindings(x.mac, null), worst = worstOf(rows);
+          return h("button", { class: "item", "aria-pressed": String(on), style: on ? "border-color:var(--h);box-shadow:inset 0 0 0 1px var(--h)" : null, onclick: () => { netSel = on ? null : "u" + x.mac; render(); } },
+            h("span", { class: "pic" }, art(guessKind(x), "network")),
+            h("span", { class: "txt" }, h("b", {}, x.ip || t("net.v6only")), h("span", { class: "mono" }, x.vendor || x.mac)),
+            worst ? h("span", { class: "st" }, fx("fg-" + worst, icon(worst)), String(rows.length)) : null);
+        }))) : null,
+      h("p", { class: "note" }, t("net.click") + " " + t("net.hint"))),
+    netDetail(m),
+    ch ? h("div", { class: "card" }, h("div", { class: "label" }, t("net.changes", { date: fmtDate(net.previous) })),
+      changed ? h("ul", { class: "changes" },
+        ch.new.map(mac => h("li", {}, fx("fg-medium", icon("medium", "s")), h("span", {}, h("strong", {}, t("net.ch_new") + ": "), who(mac)))),
+        ch.ports_opened.map(c => h("li", {}, fx("fg-low", icon("low", "s")), h("span", {}, h("strong", {}, t("net.ch_opened") + ": "), `${who(c.mac)} – ${c.ports.join(", ")}`))),
+        ch.ports_closed.map(c => h("li", { class: "muted" }, fx("fg-ok", icon("check", "s")), h("span", {}, h("strong", {}, t("net.ch_closed") + ": "), `${who(c.mac)} – ${c.ports.join(", ")}`))),
+        ch.gone.map(c => h("li", { class: "muted" }, fx("fg-unknown", icon("unknown", "s")), h("span", {}, h("strong", {}, t("net.ch_gone") + ": "), who(c.mac) + (c.ip ? ` (${c.ip})` : "")))))
+        : h("p", { class: "muted small", style: "margin-bottom:0" }, t("net.no_changes"))) : null,
+    net && net.hosts.length ? h("div", { class: "card" }, h("div", { class: "label" }, t("net.hosts")), h("div", { class: "scroll" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["col_name", "col_ip", "col_mac", "col_vendor", "col_ports"].map(k => h("th", {}, t("net." + k))))),
+      h("tbody", {}, net.hosts.map(x => h("tr", {},
+        h("td", {}, names[x.mac] ? h("strong", {}, names[x.mac]) : chip("medium", t("net.unknown"))),
+        h("td", { class: "mono" }, x.ip || t("net.v6only")), h("td", { class: "mono" }, x.mac),
+        h("td", {}, x.vendor || (x.private_mac ? t("net.private_mac") : "–")), h("td", {}, portChips(x)))))))) : null,
+    net && net.wifi.length ? h("div", { class: "card" }, h("div", { class: "label" }, t("net.wifi")), h("div", { class: "scroll" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["col_ssid", "col_band", "col_channel", "col_signal", "col_sec"].map(k => h("th", {}, t("net." + k))), h("th", {}))),
+      h("tbody", {}, net.wifi.slice().sort((a, b) => (b.signal || 0) - (a.signal || 0)).map(w => {
+        const own = D.config.wifi_networks.includes(w.ssid);
+        return h("tr", {}, h("td", {}, h("strong", {}, w.ssid || "–"), h("div", { class: "mono muted" }, w.bssid)), h("td", {}, w.band.replace("GHz", " GHz")), h("td", {}, String(w.channel ?? "–")),
+          h("td", {}, w.signal == null ? "–" : w.signal + " %"), h("td", {}, chip(w.security === "ok" ? "ok" : w.security === "open" ? "high" : "medium", t("net.sec_" + w.security)), h("div", { class: "muted small" }, `${w.auth} / ${w.enc}`)),
+          h("td", {}, h("span", { class: "chip plain" }, t(own ? "net.own" : "net.foreign"))));
+      }))))) : null,
+  ];
+}
+
+// ------------------------------------------------------------------------------------- views
+function go(v, f) { view = v; focus = f || null; filter = null; render(); window.scrollTo(0, 0); }
+function fx(cls, ...kids) { return h("span", { class: "fx " + (cls || "") }, kids); }
+
+function render(fromPoll) {
+  const parts = D.state.parts;
+  document.documentElement.lang = D.lang;
+  document.title = $("title").textContent = t("title");
+  $("brandSub").textContent = t("brand_sub");
+  $("railNote").textContent = t("rail_note");
+  setKids($("mark"), icon("shield", "l"));
+  setKids($("footIcon"), icon("lock", "s"));
+  $("dlgCancel").textContent = t("cancel"); $("dlgSave").textContent = t("save");
+  const lang = $("lang");
+  lang.replaceChildren(...Object.entries(D.langs).map(([k, n]) => h("option", { value: k }, n))); lang.value = D.lang;
+
+  const all = D.parts.flatMap(p => parts[p] ? parts[p].findings : []);
+  const navBtn = (v, ico, label, badge) => h("button", { class: "nav" + (view === v ? " on" : ""), "aria-current": view === v ? "page" : null, onclick: () => go(v) },
+    icon(ico), h("span", { class: "lbl" }, label), badge);
+  setKids($("nav"),
+    navBtn("overview", "overview", t("tab.overview"), all.length ? h("span", { class: "n" }, String(all.length)) : null),
+    h("div", { class: "railhead" }, t("by_area")),
+    D.parts.map(p => {
+      const st = parts[p], worst = st && D.severities.find(k => st.findings.some(f => f.sev === k));
+      return navBtn(p, p, D.part_names[p], !st ? null : worst ? h("span", { class: "n" }, h("i", { class: "bg-" + worst }), String(st.findings.length)) : h("span", { class: "n fg-ok" }, icon("check", "s")));
+    }),
+    h("div", { style: "height:12px" }),
+    navBtn("settings", "settings", t("tab.settings")));
+
+  if (view === "settings") { $("body").classList.remove("wide"); if (!fromPoll) renderSettings(); return; }
+  generalForm = null;
+  $("body").classList.toggle("wide", view === "network");
+  setKids($("body"), view === "overview" ? overview(all) : partView(view));
+}
+
+function runButton(parts, label) {
+  const run = D.run, mine = run.running && (parts.length > 1 || run.plan.includes(parts[0]));
+  return h("button", { class: "primary", disabled: run.running, onclick: () => start(parts) },
+    mine ? h("span", { class: "spin", style: "border-color:currentColor;border-top-color:transparent" }) : icon("play", "s"), label);
+}
+function progressCard() {
+  const run = D.run;
+  if (!run.running && !run.error) return null;
+  if (!run.running && run.error[0] === "@") return h("div", { class: "card" }, h("span", { class: "fx", style: "gap:8px;align-items:center" }, fx("fg-unknown", icon("unknown")), t("err." + run.error.slice(1))));
+  return h("div", { class: "card" }, h("div", { class: "progress" },
+    h("strong", {}, t(run.running ? "audit_running" : "audit_failed")),
+    run.plan.map(p => { const done = run.done.includes(p), now = run.part === p;
+      return h("span", { class: "step" + (done ? " done" : now ? " now" : "") }, done ? fx("fg-ok", icon("check", "s")) : now ? h("span", { class: "spin" }) : icon(p, "s"), D.part_names[p]); }),
+    run.error ? h("span", { class: "error" }, run.error[0] === "@" ? t("err." + run.error.slice(1)) : run.error) : null));
+}
+function lastRunText() {
+  const parts = D.state.parts, dates = D.parts.map(p => parts[p] && parts[p].date).filter(Boolean).sort();
+  const missing = D.parts.filter(p => !parts[p]);
+  return dates.length ? t("last_run", { date: fmtDate(dates[dates.length - 1]) }) +
+    (dates[0] !== dates[dates.length - 1] ? t("oldest", { date: fmtDate(dates[0]) }) : "") +
+    (missing.length ? t("not_run_list", { parts: missing.map(p => D.part_names[p]).join(", ") }) : "") : t("never");
+}
+function fact(ico, label, value) {
+  return h("div", { class: "fact" }, h("div", { class: "head" }, icon(ico, "s"), label), h("div", { class: "v" }, value));
+}
+function legend(counts, current, pick) {
+  return h("div", { class: "legend", role: "group", "aria-label": t("severity_split") }, D.severities.map(k =>
+    h("button", { class: current === k ? "on" : "", "aria-pressed": String(current === k), onclick: () => pick(k) },
+      fx("fg-" + k, icon(k, "s")), D.sev_names[k], h("b", {}, String(counts[k])))));
+}
+function findingRow(f, showPart) {
+  const age = daysSince(f.first_seen);
+  const row = h("div", { class: "finding" + (openKeys.has(f.key) ? " open" : ""), onclick: () => { row.classList.toggle("open") ? openKeys.add(f.key) : openKeys.delete(f.key); } },
+    h("div", {}, chip(f.sev, D.sev_names[f.sev])),
+    h("div", {}, h("span", { class: "what" }, f.subject), f.new ? h("span", { class: "new" }, t("new_badge")) : null, h("div", {}, f.text),
+      h("div", { class: "more small", onclick: ev => ev.stopPropagation() }, h("strong", {}, t("advice")), f.advice || t("no_advice"), f.how ? h("div", { style: "margin-top:8px" }, h("strong", {}, t("net.how")), f.how) : null,
+        h("div", {}, h("button", { class: "sm", onclick: () => openForm(t("accept_title"), [{ k: "accept_note", t: "text", req: true }, { k: "until", t: "date" }], {}, "",
+          v => config({ action: "accept", key: f.key, note: v.accept_note, until: v.until }), t("accept_hint")) }, icon("flag", "s"), t("accept"))))),
+    h("div", { class: "side" },
+      showPart ? h("button", { class: "quiet sm", style: "padding:2px 6px", onclick: ev => { ev.stopPropagation(); go(f.part); } }, icon(f.part, "s"), D.part_names[f.part]) : null,
+      age == null ? null : age === 0 ? t("open_today") : t("open_for", { n: age }), h("span", { class: "chev" }, icon("chev", "s"))));
+  return row;
+}
+
+function overview(all) {
+  const parts = D.state.parts, counts = countsOf(all);
+  const dates = D.parts.map(p => parts[p] && parts[p].date).filter(Boolean).sort();
+  const okCount = D.parts.reduce((n, p) => n + (parts[p] ? parts[p].ok.length : 0), 0);
+  const accCount = D.parts.reduce((n, p) => n + (parts[p] ? parts[p].accepted.length : 0), 0);
+  const fresh = all.filter(f => f.new), gone = D.parts.flatMap(p => parts[p] ? parts[p].resolved : []);
+  const compared = D.parts.some(p => parts[p] && parts[p].previous);
+  const seen = new Set(D.parts.flatMap(p => parts[p] ? [...parts[p].findings, ...parts[p].accepted].map(f => f.key) : []));
+  const orphans = D.config.accepted.filter(a => !seen.has(a.key));
+  const oldestHigh = Math.max(-1, ...all.filter(f => f.sev === "high").map(f => daysSince(f.first_seen) ?? 0));
+  const since = dates.length ? daysSince(dates[dates.length - 1]) : null;
+  const sev = counts[ovSev] ? ovSev : D.severities.find(k => counts[k]);
+  const order = Object.fromEntries(D.parts.map((p, i) => [p, i]));
+  const rows = all.filter(f => f.sev === sev).sort((a, b) => order[a.part] - order[b.part]);
+
+  return h("div", { class: "stack" },
+    h("div", { class: "pagehead", style: "margin-bottom:4px" },
+      h("div", {}, h("h1", {}, t("tab.overview")), h("div", { class: "muted small" }, lastRunText())),
+      h("div", { class: "acts" }, runButton(D.parts, t("run_all")))),
+    progressCard(),
+
+    dates.length ? h("div", { class: "card" },
+      h("div", { class: "summary" },
+        h("div", {},
+          h("div", { class: "label" }, t("open_findings")),
+          h("div", { class: "hero" }, String(all.length)),
+          compared ? h("div", { class: "delta" }, t("since_last") + ":",
+            fresh.length || gone.length ? [h("b", {}, t("new_n", { n: fresh.length })), h("b", {}, t("resolved_n", { n: gone.length }))] : h("span", {}, t("no_change"))) : null,
+          segBar(counts),
+          legend(counts, sev, k => { ovSev = k; render(); })),
+        trendChart()),
+      h("div", { class: "facts" },
+        fact("ok", t("checks_ok"), String(okCount)),
+        fact("flag", t("accepted_risks"), String(accCount)),
+        fact("high", t("oldest_high"), oldestHigh < 0 ? "–" : oldestHigh === 0 ? t("today") : t("days", { n: oldestHigh })),
+        fact("clock", t("since_audit"), since === 0 ? t("today") : t("days", { n: since })))) : null,
+
+    dates.length ? h("div", { class: "card" },
+      h("div", { class: "cardhead" }, h("div", { class: "label" }, t("f.severity")), sev ? chip(sev, `${D.sev_names[sev]} · ${rows.length}`) : chip("ok", t("no_findings"))),
+      rows.length ? h("div", { class: "findings" }, rows.map(f => findingRow(f, true))) : null) : null,
+
+    fresh.length || gone.length ? h("div", { class: "card" }, h("div", { class: "label" }, t("changes")), h("ul", { class: "changes" },
+      fresh.map(f => h("li", {}, fx("fg-" + f.sev, icon(f.sev, "s")), h("span", {}, h("strong", {}, t("new")), `${f.subject} – ${f.text}`))),
+      gone.map(f => h("li", { class: "muted" }, fx("fg-ok", icon("check", "s")), h("span", {}, h("strong", {}, t("resolved")), `${f.subject} – ${f.text}`))))) : null,
+
+    inventory(null),
+
+    orphans.length ? h("div", { class: "card" }, h("div", { class: "label" }, t("accepted_other")), h("ul", { class: "acclist" }, orphans.map(a => h("li", {},
+      a.key.split("|").slice(1, 3).join(" – "), h("span", { class: "muted" }, ` (${a.note}) `),
+      h("button", { class: "sm", onclick: () => tryConfig({ action: "unaccept", key: a.key }) }, t("unaccept")))))) : null,
+    h("p", { class: "note" }, t("footer")));
+}
+
+function inventory(part) {
+  const groups = GROUPS.filter(g => D.config[g.list].length && (!part || g.part === part));
+  if (!groups.length) return null;
+  return h("div", { class: "card" }, h("div", { class: "label" }, t("coverage")), groups.map(g => {
+    const st = D.state.parts[g.part];
+    return h("div", { class: "group hue-" + g.part },
+      h("div", { class: "grouphead" }, h("i", {}), t("list." + g.list), h("span", {}, String(D.config[g.list].length))),
+      h("div", { class: "items" }, D.config[g.list].map(it => {
+        const name = it[g.key], on = focus && focus.g === g && focus.name === name;
+        const rows = st ? st.findings.filter(f => matches(f, g, name)) : [];
+        const worst = D.severities.find(k => rows.some(f => f.sev === k));
+        const state = !st ? h("span", { class: "st muted", title: t("item_not_run") }, "–")
+          : worst ? h("span", { class: "st", title: t("item_findings", { n: rows.length }) }, fx("fg-" + worst, icon(worst)), String(rows.length))
+          : h("span", { class: "st fg-ok", title: t("item_ok") }, icon("ok"));
+        return h("button", { class: "item" + (on ? " on" : ""), "aria-pressed": String(!!on), style: on ? "border-color:var(--h);box-shadow:inset 0 0 0 1px var(--h)" : null,
+          onclick: () => go(g.part, on ? null : { g, name }) },
+          h("span", { class: "pic" }, art(g.art(it), g.part)),
+          h("span", { class: "txt" }, h("b", {}, name), h("span", { class: "mono" }, g.sub(it) || " ")), state);
+      })));
+  }));
+}
+
+function partView(p) {
+  const st = D.state.parts[p];
+  const scoped = st ? st.findings.filter(f => !focus || matches(f, focus.g, focus.name)) : [];
+  const list = scoped.filter(f => !filter || f.sev === filter);
+  return h("div", { class: "stack" },
+    h("div", { class: "pagehead", style: "margin-bottom:4px" },
+      h("div", { class: "ttl" }, h("div", { class: "tile hue-" + p }, art(PART_ART[p], p, "m")),
+        h("div", {}, h("h1", {}, D.part_names[p]), h("div", { class: "muted small" }, st ? t("last_run", { date: fmtDate(st.date) }) : t("not_run")))),
+      h("div", { class: "acts" },
+        p === "network" && D.network ? h("button", { onclick: () => window.print() }, icon("print", "s"), t("net.print")) : null,
+        runButton([p], t("run_part")))),
+    progressCard(),
+    focus ? h("div", {}, h("button", { class: "sm", onclick: () => { focus = null; render(); } }, icon("x", "s"), `${t("showing_only", { name: focus.name })} · ${t("clear_filter")}`)) : null,
+    p === "network" ? networkCards() : null,
+
+    st ? h("div", { class: "card" },
+      h("div", { class: "cardhead" }, h("div", { class: "label" }, t("open_findings")),
+        scoped.length ? legend(countsOf(scoped), filter, k => { filter = filter === k ? null : k; render(); }) : chip("ok", t("no_findings"))),
+      list.length ? h("div", { class: "findings" }, list.map(f => findingRow(f, false))) : null,
+      filter && !list.length ? h("p", { class: "muted small" }, t("no_filtered")) : null,
+      st.accepted.length ? h("details", {}, h("summary", {}, icon("flag", "s"), t("accepted_n", { n: st.accepted.length }), h("span", { class: "chev" }, icon("chev", "s"))), h("ul", { class: "acclist" }, st.accepted.map(f => h("li", {},
+        h("strong", {}, f.subject), ` – ${f.text}`,
+        h("div", { class: "muted small" }, `${f.accepted.note} · ${t("accepted_on", { date: fmtDate(f.accepted.date) })}` + (f.accepted.until ? ` · ${t("accepted_until", { date: fmtDate(f.accepted.until) })}` : "") + " ",
+          h("button", { class: "sm", onclick: () => tryConfig({ action: "unaccept", key: f.key }) }, t("unaccept"))))))) : null,
+      st.ok.length ? h("details", { open: !st.findings.length }, h("summary", {}, fx("fg-ok", icon("ok", "s")), t("ok_n", { n: st.ok.length }), h("span", { class: "chev" }, icon("chev", "s"))),
+        h("ul", { class: "oklist" }, st.ok.map(o => h("li", {}, fx("fg-ok", icon("check", "s")), h("span", {}, h("strong", {}, o.subject), ` – ${o.text}`))))) : null)
+      : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, t("item_not_run"))),
+
+    p === "devices" ? h("div", { class: "card" }, h("div", { class: "label" }, t("list.devices")), listTable("devices"), h("p", { class: "note" }, t("devices_hint"))) : inventory(p));
+}
+
+function renderSettings() {
+  const values = Object.fromEntries(D.general.map(f => [f.k, getPath(D.config, f.k)]));
+  generalForm = buildFields(D.general, values, "");
+  generalForm.node.className = "grid2";
+  const note = h("span", { class: "small", id: "savedNote" });
+  const LIST_ART = { sites: ["site", "web"], domains: ["domain", "web"], repos: ["repo", "code"], servers: ["server", "server"],
+    "local.must_not_exist": ["file", "local"], devices: ["router", "devices"], known_devices: ["ap", "devices"] };
+  const head = (key, title, hint) => h("div", { class: "pagehead", style: "margin-bottom:6px;justify-content:flex-start" },
+    LIST_ART[key] ? h("div", { class: "tile hue-" + LIST_ART[key][1] }, art(LIST_ART[key][0], LIST_ART[key][1], "m")) : h("div", { class: "tile" }, icon(key, "l")),
+    h("div", { style: "min-width:0;flex:1" }, h("h2", {}, title), hint ? h("div", { class: "muted small" }, hint) : null));
+  setKids($("body"), h("div", { class: "stack" },
+    h("div", { class: "pagehead", style: "margin-bottom:4px" }, h("div", {}, h("h1", {}, t("tab.settings")), h("div", { class: "muted small" }, t("rail_note")))),
+    D.first_run ? h("div", { class: "card", style: "border-color:var(--accent)" }, head("shield", t("welcome")), h("p", { class: "note", style: "color:var(--ink);font-size:14px" }, t("welcome_text"))) : null,
+    Object.keys(D.lists).map(list => h("section", { class: "card" }, head(list, t("list." + list), t("hint." + list)), listTable(list))),
+    h("section", { class: "card" }, head("settings", t("general")), generalForm.node,
+      h("div", { class: "dlg-actions" }, note, h("button", { class: "primary", onclick: async () => {
+        try { await api("/api/config", { action: "set", values: generalForm.read() }, ""); await load(); $("savedNote").textContent = t("saved"); }
+        catch (e) { note.className = "small error"; note.textContent = e.message; }
+      } }, icon("check", "s"), t("save"))))));
+}
+
+$("lang").addEventListener("change", () => tryConfig({ action: "set", values: { language: $("lang").value } }));
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (D && view === "overview" && !$("dlg").open) render(); }, 150); });
+document.head.append(h("link", { rel: "icon", href: "data:image/svg+xml," + encodeURIComponent(
+  `<svg xmlns="${SVG}" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0f766e"/><g fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" transform="translate(3.6 3.6) scale(.7)">${ICONS.shield}</g></svg>`) }));
+
+if (!location.protocol.startsWith("http")) {
+  // Opened as a file (file: or a data: preview): the buttons need the local server, so go there if it runs.
+  const url = "http://127.0.0.1:8777/";
+  fetch(url + "api/state", { mode: "no-cors" })
+    .then(() => location.replace(url))
+    .catch(() => {
+      document.body.innerHTML = "<div style='max-width:640px;margin:48px auto;padding:0 20px'><div class='card'><h2>This file does nothing on its own</h2>" +
+        "<p>The panel needs its program running in the background. Start <b>start-panel.bat</b> (Windows) or <b>start-panel.sh</b> " +
+        "in the same folder and keep its window open; the panel opens in the browser at <a href='" + url + "'>" + url + "</a>.</p>" +
+        "<p lang='cs'>Tento soubor sám nic nedělá. Panel potřebuje svůj program na pozadí: spusťte <b>start-panel.bat</b> ve stejné složce " +
+        "a nechte jeho okno otevřené; panel se otevře v prohlížeči na adrese <a href='" + url + "'>" + url + "</a>.</p></div></div>";
+    });
+} else {
+  load().then(() => {
+    // First start: follow the browser language if the panel has it.
+    const want = (navigator.language || "").slice(0, 2);
+    const fresh = D.first_run && !localStorage.getItem("lang_set");
+    localStorage.setItem("lang_set", "1");
+    if (fresh && D.langs[want] && want !== D.lang) tryConfig({ action: "set", values: { language: want } });
+  }).catch(e => { $("body").textContent = "Error: " + e.message; });
+}
+</script>
+</body>
+</html>
