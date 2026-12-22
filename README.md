@@ -92,4 +92,14 @@ Copy `lang/en.json` to `lang/<code>.json`, translate the values and restart the 
 
 ## License
 
-MIT, see [LICENSE](LICENSE). A TOLI. AI labs project.
+MIT, see [LICENSE](LICENSE).
+
+## A TOLI. AI labs project
+
+Other TOLI. AI labs projects:
+
+- [Parťák](https://partak.online/): find company for trips, sport and culture (in Czech)
+- [Finisht](https://finisht.app/): a shelf for your films, books, music and games
+- [Kronika země České](https://partak.online/kronika/): an interactive map of Czech history (in Czech)
+
+Contact: [toli@email.cz](mailto:toli@email.cz)
