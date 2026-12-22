@@ -33,8 +33,8 @@ Every finding has a severity (high, medium, low, unknown), a short advice, and i
 ## Start
 
 ```
-git clone <this repository>
-cd <folder>
+git clone https://github.com/MichalToli/home-security-audit.git
+cd home-security-audit
 python panel.py
 ```
 
