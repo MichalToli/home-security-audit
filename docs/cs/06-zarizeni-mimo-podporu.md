@@ -19,7 +19,7 @@ Vzdálený přístup na NAS jsme zvažovali a zamítli: bez veřejné adresy by 
 
 ## Co by bylo lepší
 
-Oddělit stará zařízení do vlastní sítě (síť pro hosty, VLAN), ze které nevidí na počítače a telefony. Náš router to umí, ale neudělali jsme to: televize potřebuje vidět na NAS a oba jsou stejně staré. Pokud máte router, který nabízí oddělenou síť pro hosty nebo pro chytrá zařízení, použijte ji.
+Oddělit stará zařízení do vlastní sítě (síť pro hosty, VLAN), ze které nevidí na počítače a telefony. Náš router to umí, ale neudělali jsme to: televize potřebuje vidět na NAS a oba jsou stejně staré. Skutečná překážka to není: obě zařízení mohou být spolu v jedné oddělené síti. Pokud máte router, který nabízí oddělenou síť pro hosty nebo pro chytrá zařízení, použijte ji.
 
 ## Jak poznat zařízení mimo podporu
 

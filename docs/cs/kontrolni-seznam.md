@@ -14,6 +14,7 @@ Jedna strana. Projděte jednou celé, potom dvakrát ročně. Podrobnosti jsou v
 - [ ] Firmware je aktuální, nebo vím, že novější neexistuje.
 - [ ] Správa není dostupná z internetu ani ze sítě poskytovatele.
 - [ ] Firewall je zapnutý; nové spojení zvenčí se zahazuje.
+- [ ] Pokud mám IPv6, firewall platí i pro něj.
 - [ ] Nemám přesměrované porty ani DMZ, o kterých nevím.
 - [ ] UPnP je vypnuté, nebo vím, proč je zapnuté.
 - [ ] Mám zálohu nastavení v souboru.
@@ -25,6 +26,7 @@ Jedna strana. Projděte jednou celé, potom dvakrát ročně. Podrobnosti jsou v
 - [ ] WPS je vypnuté.
 - [ ] Vysílače na 2,4 GHz mají pevně různé kanály (1, 6, 11).
 - [ ] Návštěvy se připojují do sítě pro hosty, pokud ji router nabízí.
+- [ ] Chytrá zařízení a zařízení mimo podporu jsou v oddělené síti, pokud ji router nabízí.
 
 ## Další zařízení
 

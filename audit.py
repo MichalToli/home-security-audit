@@ -56,7 +56,7 @@ DEFAULTS = {
     "local": {"ssh_keys": [], "must_not_exist": [], "disabled_tasks": []},
     "devices_max_age_days": 180,
     "devices": [],
-    "home_networks": ["192.168."],
+    "home_networks": [],  # empty: no scan, so that an unknown network is never scanned by default
     "known_devices": [],
     "wifi_networks": [],
     "oui": {},
@@ -555,6 +555,29 @@ def unknown_name(mac, hostname, vendor):
     return (hostname or mac) + (f" ({vendor})" if vendor else "")
 
 
+def confirmed_network(net, previous):
+    """Gateway and DNS servers each home network is compared with, by subnet.
+
+    A changed value is not taken over by itself, or the warning would vanish with the next scan. It becomes
+    the new reference once its finding is accepted."""
+    base = dict(previous.get("confirmed") or {})
+    old = base.get(net["subnet"])
+    if old is None:  # first scan, or a result saved before the reference existed
+        src = previous if previous.get("subnet") == net["subnet"] else {}
+        old = {"gateway": src.get("gateway") or {}, "dns": (src.get("system") or {}).get("dns") or []}
+    acc = accepted_now(CFG)
+    gw, dns = net.get("gateway") or {}, (net.get("system") or {}).get("dns") or []
+    new, was = dict(old), old["gateway"]
+    gw_changed = bool(gw.get("mac") and was.get("mac") and was.get("ip") == gw.get("ip") and was["mac"] != gw["mac"])
+    dns_changed = bool(dns and old["dns"] and sorted(old["dns"]) != sorted(dns))
+    if gw.get("mac") and (not gw_changed or f"network|@home_network|net_gw_changed|{gw['mac']}" in acc):
+        new["gateway"] = gw
+    if dns and (not dns_changed or f"network|@home_network|net_dns_changed|{','.join(sorted(dns))}" in acc):
+        new["dns"] = dns
+    base[net["subnet"]] = new
+    return base, old, gw_changed, dns_changed
+
+
 def check_network():
     """Scan the home network and judge what was seen. Away from home the previous result stays."""
     global PREVIOUS_NET
@@ -564,11 +587,11 @@ def check_network():
     except netscan.NotHome:
         SKIPPED.add("network")
         return
+    net["confirmed"], confirmed, gw_changed, dns_changed = confirmed_network(net, PREVIOUS_NET or {})
     REPORTS.mkdir(exist_ok=True)
     NETWORK_FILE.write_text(json.dumps(net, ensure_ascii=False, indent=1), encoding="utf-8")
     known = {norm_mac(d["mac"]): d for d in CFG["known_devices"] if re.fullmatch(RE_MAC, d.get("mac", ""))}
     unknown, present = 0, set()
-    previous = PREVIOUS_NET or {}
     # An unknown device that is switched off for a while is still unknown: keep reporting it for a week,
     # so a phone that sleeps does not look resolved today and new tomorrow.
     limit = (dt.datetime.now() - dt.timedelta(days=7)).strftime("%Y-%m-%d %H:%M")
@@ -583,11 +606,13 @@ def check_network():
         add("high", "@home_network", "net_dhcp_many", key=",".join(servers), servers=", ".join(servers))
     elif servers:
         good("@home_network", "ok_dhcp", server=servers[0])
-    old_gw, gw = (previous.get("gateway") or {}), net.get("gateway") or {}
-    if gw.get("mac") and old_gw.get("mac") and old_gw.get("ip") == gw.get("ip") and old_gw["mac"] != gw["mac"]:
+    else:
+        add("unknown", "@home_network", "net_dhcp_unknown")
+    if gw_changed:
+        old_gw, gw = confirmed["gateway"], net["gateway"]
         add("high", "@home_network", "net_gw_changed", key=gw["mac"], ip=gw["ip"], old=old_gw["mac"], new=gw["mac"])
-    old_dns, dns = (previous.get("system") or {}).get("dns"), (net.get("system") or {}).get("dns")
-    if old_dns and dns and sorted(old_dns) != sorted(dns):
+    if dns_changed:
+        old_dns, dns = confirmed["dns"], net["system"]["dns"]
         add("medium", "@home_network", "net_dns_changed", key=",".join(sorted(dns)), old=", ".join(old_dns), new=", ".join(dns))
     for h in net["hosts"]:
         mac, ip = h["mac"], h["ip"]
@@ -643,8 +668,8 @@ def check_network():
                 add("low", "@wifi", "wifi_overlap", key=f"{s1}|{s2}", a=s1, ca=c1, b=s2, cb=c2)
     if own and all(w["security"] == "ok" for w in own):
         good("@wifi", "ok_wifi", n=len({w["ssid"] for w in own}))
-    if mine and net["wifi"] and not own:
-        add("unknown", "@wifi", "wifi_not_seen")
+    if mine and not own:
+        add("unknown", "@wifi", "wifi_not_seen" if net["wifi"] else "wifi_unknown")
 
 
 # ---------------------------------------------------------------------------------------- report

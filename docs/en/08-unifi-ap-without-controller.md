@@ -3,6 +3,8 @@
 Ubiquiti UniFi access points are normally configured through UniFi Network Server or a mobile app with an account with the manufacturer. If all you want is a plain Wi-Fi transmitter with no extra software and no registration, it can be configured directly over SSH by editing the configuration file.
 
 > **Warning.** The manufacturer does not support this procedure. We verified it on the UAP-AC-Pro model with firmware 6.2.49; it may differ on other models and versions. An access point set up this way does not update itself. A factory reset with the button (about 10 seconds) restores the default state.
+>
+> **The access point keeps the factory SSH password.** Anyone who gets into the network can control it and read the Wi-Fi password from its settings. Until you change the password, do not use this procedure for an access point outdoors or in a network with other people's devices. The safer route is to run UniFi Network Server on your own computer for the setup, set your own SSH credentials for the devices in it and update the firmware.
 
 ## Connecting
 
