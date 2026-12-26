@@ -95,6 +95,8 @@ add chain=forward action=accept protocol=icmpv6
 add chain=forward action=drop in-interface-list=!LAN
 ```
 
+Tato pravidla vycházejí z výchozího firewallu výrobce, na skutečném routeru jsme je ale nezkoušeli. Zadávejte je v bezpečném režimu a výsledek ověřte.
+
 ### Služby routeru
 
 ```

@@ -95,6 +95,8 @@ add chain=forward action=accept protocol=icmpv6
 add chain=forward action=drop in-interface-list=!LAN
 ```
 
+These rules follow the manufacturer's default firewall, but we have not tried them on a real router. Enter them in safe mode and verify the result.
+
 ### Router services
 
 ```

@@ -4,7 +4,7 @@ Přístupové body Ubiquiti UniFi se běžně nastavují přes UniFi Network Ser
 
 > **Upozornění.** Výrobce tento postup nepodporuje. Ověřili jsme ho na modelu UAP-AC-Pro s firmwarem 6.2.49; u jiných modelů a verzí se může lišit. Přístupový bod se takto sám neaktualizuje. Tovární reset tlačítkem (asi 10 sekund) vrací výchozí stav.
 >
-> **Přístupovému bodu zůstává tovární heslo SSH.** Kdo se dostane do sítě, může ho ovládnout a přečíst z nastavení heslo Wi-Fi. Dokud heslo nezměníte, nepoužívejte tento postup pro venkovní vysílač ani v síti s cizími zařízeními. Bezpečnější cesta je spustit na dobu nastavení UniFi Network Server na vlastním počítači, nastavit v něm zařízením vlastní přihlašovací údaje SSH a aktualizovat firmware.
+> **Přístupovému bodu zůstává tovární heslo SSH.** Kdo se dostane do sítě, může ho ovládnout a přečíst z nastavení heslo Wi-Fi. Dokud heslo nezměníte, nepoužívejte tento postup pro venkovní vysílač ani v síti s cizími zařízeními. Bezpečnější cesta je spustit na dobu nastavení UniFi Network Server na vlastním počítači, nastavit v něm zařízením vlastní přihlašovací údaje SSH a aktualizovat firmware. Tuto cestu jsme sami nezkoušeli.
 
 ## Připojení
 
