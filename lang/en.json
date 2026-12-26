@@ -112,8 +112,10 @@
     "ok_wifi": "your own Wi-Fi networks ({n}) use WPA2 or WPA3",
     "wifi_twin": "an unknown transmitter {bssid} (channel {channel}) broadcasts your network name",
     "net_dhcp_many": "more than one DHCP server answers in the network: {servers}",
-    "net_gw_changed": "the gateway {ip} has a different MAC address than in the last scan ({old} → {new})",
-    "net_dns_changed": "the computer gets different DNS servers than last time ({old} → {new})",
+    "net_gw_changed": "the gateway {ip} has a different MAC address than the confirmed one ({old} → {new})",
+    "net_dns_changed": "the computer gets different DNS servers than the confirmed ones ({old} → {new})",
+    "net_dhcp_unknown": "it could not be determined who hands out addresses (DHCP)",
+    "wifi_unknown": "the security of your own Wi-Fi networks could not be checked: this computer returned no list of networks",
     "ok_dhcp": "a single server hands out addresses ({server})"
   },
   "advice": {
@@ -183,8 +185,10 @@
     "wifi_not_seen": "Check the names of your own networks in Settings, or scan closer to the access point.",
     "wifi_twin": "If it is another access point of yours, add it to the devices in the home network. If not, do not connect until you know where it transmits from: it may be a fake network.",
     "net_dhcp_many": "Only the main router should hand out addresses. A second server is usually a forgotten device in router mode, at worst a device redirecting traffic to itself. Find it by its address and turn its DHCP off.",
-    "net_gw_changed": "Unless you replaced the router, another device may be posing as it. Find out what has the new address and do not enter passwords in the network until then.",
-    "net_dns_changed": "If you did not change the DNS settings yourself, check them on the router: a fake DNS server can redirect websites to copies."
+    "net_gw_changed": "Unless you replaced the router, another device may be posing as it. Find out what has the new address and do not enter passwords in the network until then. If the change is yours, accept the finding: the new address becomes the reference from the next scan.",
+    "net_dns_changed": "If you did not change the DNS settings yourself, check them on the router: a fake DNS server can redirect websites to copies. If the change is yours, accept the finding: the new servers become the reference from the next scan.",
+    "net_dhcp_unknown": "Check in the router that only one device hands out addresses. The system or its firewall may not let the audit hear the answers.",
+    "wifi_unknown": "The list of networks is available only on Windows with Wi-Fi turned on. Elsewhere check in the access point that it uses WPA2 (AES) or WPA3."
   },
   "report": {
     "title": "Security audit",
@@ -426,7 +430,7 @@
     "net.sec_wep": "WEP",
     "net.sec_weak": "weak",
     "net.sec_ok": "fine",
-    "err.not_home": "This computer is not in the home network now, so the scan did not run. The last result stands.",
+    "err.not_home": "This computer is in none of the home networks listed in Settings, so the scan did not run. The last result stands.",
     "net.hint": "The scan only contacts devices and listens: it logs in nowhere and tries no passwords.",
     "net.first_seen": "First seen",
     "net.last_seen": "Last seen",

@@ -14,6 +14,7 @@ One page. Go through all of it once, then twice a year. The details are in the [
 - [ ] The firmware is up to date, or I know that no newer one exists.
 - [ ] The administration is not reachable from the internet or from the provider's network.
 - [ ] The firewall is on; new connections from outside are dropped.
+- [ ] If I have IPv6, the firewall covers it too.
 - [ ] I have no forwarded ports or DMZ that I do not know about.
 - [ ] UPnP is off, or I know why it is on.
 - [ ] I have a backup of the settings in a file.
@@ -25,6 +26,7 @@ One page. Go through all of it once, then twice a year. The details are in the [
 - [ ] WPS is off.
 - [ ] Transmitters on 2.4 GHz have fixed, different channels (1, 6, 11).
 - [ ] Visitors connect to the guest network, if the router offers one.
+- [ ] Smart and unsupported devices are in a separate network, if the router offers one.
 
 ## Other devices
 

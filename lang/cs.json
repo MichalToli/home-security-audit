@@ -112,8 +112,10 @@
     "ok_wifi": "vlastní sítě Wi-Fi ({n}) používají WPA2 nebo WPA3",
     "wifi_twin": "název vaší sítě vysílá neznámý vysílač {bssid} (kanál {channel})",
     "net_dhcp_many": "v síti odpovídá více serverů DHCP: {servers}",
-    "net_gw_changed": "brána {ip} má jinou adresu MAC než při minulém skenu ({old} → {new})",
-    "net_dns_changed": "počítač dostává jiné servery DNS než minule ({old} → {new})",
+    "net_gw_changed": "brána {ip} má jinou adresu MAC, než je potvrzená ({old} → {new})",
+    "net_dns_changed": "počítač dostává jiné servery DNS, než jsou potvrzené ({old} → {new})",
+    "net_dhcp_unknown": "nepodařilo se zjistit, kdo přiděluje adresy (DHCP)",
+    "wifi_unknown": "zabezpečení vlastních sítí Wi-Fi nešlo zkontrolovat: počítač nevrátil žádný seznam sítí",
     "ok_dhcp": "adresy přiděluje jediný server ({server})"
   },
   "advice": {
@@ -183,8 +185,10 @@
     "wifi_not_seen": "Zkontrolujte názvy vlastních sítí v Nastavení, nebo spusťte sken blíž k vysílači.",
     "wifi_twin": "Je-li to další vlastní vysílač, přidejte ho mezi zařízení v domácí síti. Pokud ne, k síti se nepřipojujte, dokud nezjistíte, odkud vysílá: může jít o podvrženou síť.",
     "net_dhcp_many": "Adresy má přidělovat jen hlavní router. Druhý server bývá zapomenuté zařízení v režimu Router, v horším případě zařízení, které na sebe přesměrovává provoz. Najděte ho podle adresy a DHCP na něm vypněte.",
-    "net_gw_changed": "Pokud jste router nevyměnili, může se za něj vydávat jiné zařízení. Zjistěte, co má novou adresu, a do té doby v síti nezadávejte hesla.",
-    "net_dns_changed": "Pokud jste nastavení DNS neměnili vy, zkontrolujte ho na routeru: podvržený server DNS umí přesměrovat weby na cizí kopie."
+    "net_gw_changed": "Pokud jste router nevyměnili, může se za něj vydávat jiné zařízení. Zjistěte, co má novou adresu, a do té doby v síti nezadávejte hesla. Pokud je změna vaše, nález přijměte: od dalšího skenu se porovnává s novou adresou.",
+    "net_dns_changed": "Pokud jste nastavení DNS neměnili vy, zkontrolujte ho na routeru: podvržený server DNS umí přesměrovat weby na cizí kopie. Pokud je změna vaše, nález přijměte: od dalšího skenu se porovnává s novými servery.",
+    "net_dhcp_unknown": "Ověřte v routeru, že adresy přiděluje jediné zařízení. Systém nebo jeho firewall nemusí auditu dovolit odpovědi přijmout.",
+    "wifi_unknown": "Seznam sítí je dostupný jen ve Windows se zapnutou Wi-Fi. Jinde ověřte ve správě vysílače, že používá WPA2 (AES) nebo WPA3."
   },
   "report": {
     "title": "Bezpečnostní audit",
@@ -426,7 +430,7 @@
     "net.sec_wep": "WEP",
     "net.sec_weak": "slabé",
     "net.sec_ok": "v pořádku",
-    "err.not_home": "Počítač teď není v domácí síti, sken se nespustil. Platí poslední výsledek.",
+    "err.not_home": "Počítač není v žádné z domácích sítí uvedených v Nastavení, sken se nespustil. Platí poslední výsledek.",
     "net.hint": "Sken zařízení jen osloví a poslouchá: nikam se nepřihlašuje a nezkouší žádná hesla.",
     "net.first_seen": "Poprvé viděno",
     "net.last_seen": "Naposledy viděno",

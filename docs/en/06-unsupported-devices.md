@@ -19,7 +19,7 @@ We considered remote access to the NAS and rejected it: without a public address
 
 ## What would be better
 
-Separating the old devices into their own network (guest network, VLAN) from which they cannot see the computers and phones. Our router can do this, but we did not do it: the television needs to see the NAS and both are equally old. If you have a router that offers a separate network for guests or for smart devices, use it.
+Separating the old devices into their own network (guest network, VLAN) from which they cannot see the computers and phones. Our router can do this, but we did not do it: the television needs to see the NAS and both are equally old. That is not a real obstacle: both can sit together in one separate network. If you have a router that offers a separate network for guests or for smart devices, use it.
 
 ## How to recognise an unsupported device
 
